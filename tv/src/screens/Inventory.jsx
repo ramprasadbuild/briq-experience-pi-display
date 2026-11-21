@@ -68,7 +68,9 @@ function useInventory(rawData, s) {
   if (level === 'unit' && !unit) level = 'floor';
   const cfg = s.cfg ?? null;
   const towerUnits = tower.units ?? [];
-  const shown = towerUnits.filter((u) => !cfg || u.bhk === cfg);
+  const matchSet = Array.isArray(s.match_units) ? new Set(s.match_units.map(String)) : null;
+  const isDimmed = (u) => (cfg && u.bhk !== cfg) || (Array.isArray(s.status_filter) && s.status_filter.length > 0 && !s.status_filter.includes(u.status)) || (matchSet && !matchSet.has(String(u.unit_no)));
+  const shown = towerUnits.filter((u) => (!cfg || u.bhk === cfg) && (!matchSet || matchSet.has(String(u.unit_no))));
   const floorNo = s.floor != null ? Number(s.floor) : unit ? Number(unit.floor) : tip ? Number(tip.floor) : null;
   const floorUnits = shown.filter((u) => Number(u.floor) === floorNo).sort(byUnitNo);
   const cfgOf = (bhk) => (data.configs ?? []).find((c) => c.bhk === bhk);
@@ -93,7 +95,7 @@ function useInventory(rawData, s) {
 
   return {
     data, s, towers, pack, tower, unit, tip, level, cfg, towerUnits, shown, floorNo, floorUnits, cfgOf, totals,
-    elevation, plate, unitRender, modes, mode, isOn, compare, showDetails, compareInPanel, use3d, statuses,
+    elevation, plate, unitRender, modes, mode, isOn, compare, showDetails, compareInPanel, use3d, statuses, isDimmed,
   };
 }
 
@@ -150,7 +152,7 @@ function Inventory3D({ inv, meta }) {
   const panel = level === 'floor' && floorNo != null;
   const state = {
     level, towerId: tower.id, unitNo: picked?.unit_no ?? (level === 'tower' ? tip?.unit_no ?? null : null), floor: panel ? floorNo : null,
-    cfg, statuses, shiftX: panel ? 0.17 : 0, yaw: s.scene_cam?.yaw, pitch: s.scene_cam?.pitch, zoom: s.scene_cam?.zoom, tod: s.scene_cam?.tod, season: s.scene_cam?.season, date: s.scene_cam?.date, sun: !!s.scene_cam?.sun, avail: !!s.scene_cam?.avail,
+    cfg, statuses, matches: s.match_units ?? null, shiftX: panel ? 0.17 : 0, yaw: s.scene_cam?.yaw, pitch: s.scene_cam?.pitch, zoom: s.scene_cam?.zoom, tod: s.scene_cam?.tod, season: s.scene_cam?.season, date: s.scene_cam?.date, sun: !!s.scene_cam?.sun, avail: !!s.scene_cam?.avail,
   };
   const counts = legendStatuses(towers.flatMap((t) => t.units ?? [])).map((st) => [st, towerUnits.filter((u) => u.status === st).length]);
   const plan = picked ? cfgOf(picked.bhk)?.image : null;
@@ -207,7 +209,7 @@ function Inventory3D({ inv, meta }) {
           <Kicker color="var(--textFaint)">Selected residence</Kicker>
           <div className="inv3d-panel-title">{tower.name} <span>·</span> Floor {floorNo}</div>
           <div className="inv3d-panel-sub">{floorUnits.length} {floorUnits.length === 1 ? 'home' : 'homes'} on this floor</div>
-          <FloorImage units={floorUnits} picked={picked} dim={(u) => (cfg && u.bhk !== cfg) || (statuses && !statuses.includes(u.status))} />
+          <FloorImage units={floorUnits} picked={picked} dim={inv.isDimmed} />
           {picked ? (
             <div className="inv3d-unit">
               <div className="inv3d-unit-facts">
@@ -230,7 +232,7 @@ function Inventory3D({ inv, meta }) {
           <div className="inv3d-full-box">
             {s.plan_full === 'flat' && picked
               ? (plan ? <img src={plan} alt="" /> : <FlatPlan at={planAt} measured={s.unit_mode === 'sqft'} big />)
-              : <FloorImage units={floorUnits} picked={picked} dim={(u) => (cfg && u.bhk !== cfg) || (statuses && !statuses.includes(u.status))} />}
+              : <FloorImage units={floorUnits} picked={picked} dim={inv.isDimmed} />}
           </div>
         </div>
       ) : null}

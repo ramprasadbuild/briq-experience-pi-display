@@ -297,7 +297,7 @@ export function createScene(container, opts = {}) {
   let disposed = false;
 
   // ---- state the hosts drive ----------------------------------------------------------------
-  const st = { level: 'aerial', towerId: null, unitNo: null, floor: null, cfg: null, statuses: null, shiftX: 0 };
+  const st = { level: 'aerial', towerId: null, unitNo: null, floor: null, cfg: null, statuses: null, matches: null, shiftX: 0 };
   // Camera: what it is now, and what it is easing towards.
   const cam = { yaw: 0.62, pitch: 0.5, radius: 600, tx: 0, ty: 40, tz: 0, shift: 0, zoom: 1 };
   const goal = { ...cam };
@@ -512,7 +512,7 @@ export function createScene(container, opts = {}) {
         for (const cell of t.live) {
           const u = cell.unit;
           if (u.unit_no === st.unitNo) c.set(PICKED);
-          else if ((st.cfg && u.bhk !== st.cfg) || (st.statuses && !st.statuses.includes(u.status))) c.set(DIM);
+          else if ((st.cfg && u.bhk !== st.cfg) || (st.statuses && !st.statuses.includes(u.status)) || (st.matches && !st.matches.has(String(u.unit_no)))) c.set(DIM);
           else { c.set(STATUS_COLORS[u.status] || STATUS_COLORS.blocked); if (st.floor != null && cell.f === st.floor) c.lerp(WHITE, 0.35); }
           for (let k = cell.v0; k < cell.v1; k++) colors.setXYZ(k, c.r, c.g, c.b);
         }
@@ -523,7 +523,7 @@ export function createScene(container, opts = {}) {
         const u = cell.unit;
         if (!inTower) c.set(GLASS[(cell.f * 7 + cell.i * 3) % GLASS.length]);
         else if (u.unit_no === st.unitNo) c.set(PICKED);
-        else if ((st.cfg && u.bhk !== st.cfg) || (st.statuses && !st.statuses.includes(u.status))) c.set(DIM);
+        else if ((st.cfg && u.bhk !== st.cfg) || (st.statuses && !st.statuses.includes(u.status)) || (st.matches && !st.matches.has(String(u.unit_no)))) c.set(DIM);
         else c.set(STATUS_COLORS[u.status] || STATUS_COLORS.blocked);
         t.cells.setColorAt(idx, c);
       });
@@ -705,6 +705,7 @@ export function createScene(container, opts = {}) {
     setState(next) {
       const prevLevel = st.level; const prevTower = st.towerId; const prevShift = st.shiftX; const prevUnit = st.unitNo;
       for (const k of ['level', 'towerId', 'unitNo', 'floor', 'cfg', 'statuses', 'shiftX']) if (k in next) st[k] = next[k];
+      if ('matches' in next) st.matches = Array.isArray(next.matches) ? new Set(next.matches.map(String)) : null;
       if (typeof next.hudBottom === 'number') panel.style.bottom = `${next.hudBottom}px`;
       const moved = st.level !== prevLevel || st.towerId !== prevTower || st.shiftX !== prevShift;
       if (moved) { if (st.level !== prevLevel) goal.zoom = 1; pendPitch = 0; veil(); aim(); }
