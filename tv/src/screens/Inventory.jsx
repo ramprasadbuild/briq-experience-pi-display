@@ -6,6 +6,7 @@ import { heroImage } from '../project.js';
 import { centroid, floorPlateFor, resolveRenderPack, unitPosition } from '../renderPack.js';
 import { STATUS_LABEL, statusColor, xc } from '../tokens.js';
 import { legendStatuses, withUnitStatuses } from '../unitStatus.js';
+import { exploreTab } from '../unitExplore.js';
 import { Empty, Kicker } from '../ui/Chrome.jsx';
 import HotspotImage from '../ui/HotspotImage.jsx';
 import Icon from '../ui/Icon.jsx';
@@ -482,6 +483,7 @@ function FloorView({ inv }) {
 
 function UnitView({ inv }) {
   const { s, unit, unitRender, modes, mode, showDetails, compare, compareInPanel, plate, shown, towerUnits, cfgOf } = inv;
+  const tab = exploreTab(s);
 
   const segmented = (
     <div className="inv-seg">
@@ -491,12 +493,14 @@ function UnitView({ inv }) {
 
   const detailRows = [
     ['Unit', unit.unit_no], ['Type', unit.bhk ?? '—'], ['Status', STATUS_LABEL[unit.status] ?? unit.status],
-    ['Carpet', areaText(unit.carpet_area, mode === '3d' ? 'standard' : mode)], ['Facing', unit.facing ?? '—'],
+    ['Carpet', areaText(unit.carpet_area, mode === '3d' ? 'standard' : mode)],
+    ...(unit.super_area != null ? [['Super', areaText(unit.super_area, mode === '3d' ? 'standard' : mode)]] : []),
+    ['Facing', unit.facing ?? '—'],
     ...(priceRevealed(s, unit.unit_no, inv.data) ? [['Indicative price', priceText(unit.price, null)]] : []),
   ];
   const kvColor = (k) => (k === 'Status' ? statusColor(unit.status) : k === 'Indicative price' ? xc.gold : undefined);
 
-  if (mode === '3d' && unitRender?.model) {
+  if (mode === '3d' && unitRender?.model && !tab) {
     const labels = (unitRender.rooms ?? []).filter((r) => r.at3d).map((r) => ({
       title: r.name,
       sub: `${metresText(r.ft, 1)} · ${r.ft[0]}' × ${r.ft[1]}'`,
@@ -548,7 +552,15 @@ function UnitView({ inv }) {
     </div>
   );
 
-  const detailsPanel = showDetails ? (
+  const rooms = (unitRender?.rooms ?? []).filter((r) => r.ft?.[0] > 0 && r.ft?.[1] > 0);
+  const dimensionsPanel = (
+    <div className="glass-panel inv-details-panel">
+      <Kicker color="var(--textFaint)">Room dimensions</Kicker>
+      {rooms.length ? <div>{rooms.map((r) => <KV key={r.name} label={r.name} value={mode === 'sqm' ? metresText(r.ft, 1) : `${r.ft[0]}' × ${r.ft[1]}'`} />)}</div> : <div className="inv-hint">Room sizes have not been added for this unit.</div>}
+    </div>
+  );
+
+  const detailsPanel = tab === 'plan' ? null : tab === 'dimensions' ? dimensionsPanel : showDetails || tab === 'details' ? (
     <div className="glass-panel inv-details-panel">
       <Kicker color="var(--textFaint)">Flat details</Kicker>
       <div>
