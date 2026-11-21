@@ -4,6 +4,7 @@ import { priceRevealed } from '../kioskState.js';
 import { heroImage } from '../project.js';
 import { centroid, floorPlateFor, resolveRenderPack, unitPosition } from '../renderPack.js';
 import { STATUS_LABEL, statusColor, xc } from '../tokens.js';
+import { legendStatuses, withUnitStatuses } from '../unitStatus.js';
 import { Empty, Kicker } from '../ui/Chrome.jsx';
 import HotspotImage from '../ui/HotspotImage.jsx';
 import Icon from '../ui/Icon.jsx';
@@ -47,7 +48,8 @@ const metresText = (ft, digits) => `${(ft[0] * 0.3048).toFixed(digits)} × ${(ft
  * Returns null when the project has no towers. Invalid or stale references (an unknown unit, a
  * level with no unit to show) degrade to the nearest sensible level instead of a blank stage.
  */
-function useInventory(data, s) {
+function useInventory(rawData, s) {
+  const data = useMemo(() => withUnitStatuses(rawData), [rawData]);
   const towers = data.towers ?? [];
   const pack = useMemo(() => resolveRenderPack(data), [data]);
   const lookup = useMemo(() => {
@@ -141,7 +143,6 @@ export default function Inventory({ data, s, meta }) {
 
 // ---- Live 3D model: aerial → tower → floor on one scene --------------------------------------
 
-const STATUS_ORDER = ['available', 'hold', 'sold'];
 
 function Inventory3D({ inv, meta }) {
   const { data, s, towers, tower, level, tip, floorNo, floorUnits, towerUnits, cfg, cfgOf, totals, statuses, compare } = inv;
@@ -151,7 +152,7 @@ function Inventory3D({ inv, meta }) {
     level, towerId: tower.id, unitNo: picked?.unit_no ?? (level === 'tower' ? tip?.unit_no ?? null : null), floor: panel ? floorNo : null,
     cfg, statuses, shiftX: panel ? 0.17 : 0, yaw: s.scene_cam?.yaw, pitch: s.scene_cam?.pitch, zoom: s.scene_cam?.zoom, tod: s.scene_cam?.tod, season: s.scene_cam?.season, date: s.scene_cam?.date, sun: !!s.scene_cam?.sun, avail: !!s.scene_cam?.avail,
   };
-  const counts = STATUS_ORDER.map((st) => [st, towerUnits.filter((u) => u.status === st).length]);
+  const counts = legendStatuses(towers.flatMap((t) => t.units ?? [])).map((st) => [st, towerUnits.filter((u) => u.status === st).length]);
   const plan = picked ? cfgOf(picked.bhk)?.image : null;
   const planAt = picked ? Math.max(0, floorUnits.slice().sort((a, b) => String(a.unit_no).localeCompare(String(b.unit_no), undefined, { numeric: true })).findIndex((u) => u.unit_no === picked.unit_no)) % 6 : 0;
 

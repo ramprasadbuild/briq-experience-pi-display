@@ -20,7 +20,7 @@ const UW = 9.5;          // flat width along the facade
 const DEPTH = 24;        // tower depth (two flats back to back)
 const PODIUM_H = 7;
 
-export const STATUS_COLORS = { available: '#2eb872', hold: '#e9a72b', blocked: '#4f83e6', booked: '#d9534f', sold: '#d9534f' };
+export const STATUS_COLORS = { available: '#2eb872', hold: '#e9a72b', booked: '#4f83e6', sold: '#d9534f', blocked: '#9a7fd1' };
 const GLASS = ['#8eb4d2', '#7fa7c8', '#9bbfda', '#86aecd'];
 const DIM = '#aab3bd';
 const PICKED = '#ffd21f';

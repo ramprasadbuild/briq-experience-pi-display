@@ -20,6 +20,8 @@ export const xc = {
   available: '#5fbf84',
   hold: '#d9a24a',
   sold: '#e06868',
+  booked: '#4f83e6',
+  blocked: '#9a7fd1',
   live: '#e0574f',
 };
 
@@ -36,8 +38,8 @@ export const VCAT = {
 };
 export const vcat = (c) => VCAT[c ?? ''] ?? VCAT.work;
 
-export const STATUS_LABEL = { available: 'Available', hold: 'Hold', sold: 'Sold' };
-export const statusColor = (st) => (st === 'available' ? xc.available : st === 'hold' ? xc.hold : xc.sold);
+export const STATUS_LABEL = { available: 'Available', hold: 'Hold', booked: 'Booked', sold: 'Sold', blocked: 'Blocked' };
+export const statusColor = (st) => xc[st] ?? xc.blocked;
 
 /** What the TV shows when it doesn't know whose showroom it is. Never our own name. */
 export const NEUTRAL_BRAND = 'Experience Center';
