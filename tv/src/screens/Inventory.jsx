@@ -327,7 +327,11 @@ function CompareTable({ inv, className }) {
     ['Facing', ({ unit: u }) => u.facing ?? '—'],
     ['Status', ({ unit: u }) => STATUS_LABEL[u.status] ?? u.status],
     ['Price', ({ unit: u }) => (priceRevealed(s, u.unit_no, inv.data) ? priceText(u.price, null) : '—')],
-  ].filter(([label]) => label !== 'Price' || cols.some((c) => priceRevealed(s, c.unit.unit_no, inv.data)));
+    ['Vaastu', ({ unit: u }) => (u.vaastu ? `${u.vaastu.score}/${u.vaastu.max}` : '—')],
+    ['USP', ({ unit: u }) => u.usps?.[0] ?? '—'],
+  ].filter(([label]) => (label === 'Price' ? cols.some((c) => priceRevealed(s, c.unit.unit_no, inv.data))
+    : label === 'Vaastu' ? cols.some((c) => c.unit.vaastu)
+      : label === 'USP' ? cols.some((c) => c.unit.usps?.length) : true));
   return (
     <div className={`glass-panel inv-compare ${className}`}>
       <div className="inv-panel-head"><Kicker>Compare</Kicker><div className="inv-compare-badge">{compare.length}</div></div>
@@ -560,7 +564,16 @@ function UnitView({ inv }) {
     </div>
   );
 
-  const detailsPanel = tab === 'plan' ? null : tab === 'dimensions' ? dimensionsPanel : showDetails || tab === 'details' ? (
+  const vaastuPanel = (
+    <div className="glass-panel inv-details-panel">
+      <Kicker color="var(--textFaint)">{unit.vaastu ? `Vaastu ${unit.vaastu.score} / ${unit.vaastu.max}` : 'Why this home'}</Kicker>
+      {unit.vaastu ? <div style={{ fontSize: '1.15rem', color: 'var(--textDim)' }}>{unit.vaastu.note}</div> : null}
+      {unit.vaastu ? <div>{unit.vaastu.checks.map((c) => <KV key={c.room} label={c.room} value={`${c.direction} · ${c.points}/${c.max}`} />)}</div> : null}
+      {(unit.usps ?? []).slice(0, 4).map((line) => <div key={line} style={{ fontSize: '1.15rem' }}>{line}</div>)}
+    </div>
+  );
+
+  const detailsPanel = tab === 'plan' ? null : tab === 'vaastu' ? vaastuPanel : tab === 'dimensions' ? dimensionsPanel : showDetails || tab === 'details' ? (
     <div className="glass-panel inv-details-panel">
       <Kicker color="var(--textFaint)">Flat details</Kicker>
       <div>
