@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { areaText, ordinal, priceText } from '../format.js';
+import { compareRows, MAX_COMPARE } from '../compare.js';
 import { priceRevealed } from '../kioskState.js';
 import { heroImage } from '../project.js';
 import { centroid, floorPlateFor, resolveRenderPack, unitPosition } from '../renderPack.js';
@@ -34,7 +35,6 @@ import './Inventory.css';
 
 const LEVELS = ['aerial', 'tower', 'floor', 'unit'];
 const MODE_LABEL = { standard: 'Standard', sqft: 'Square Ft.', sqm: 'Square Mtr.', '3d': '3D View' };
-const COMPARE_COLUMNS = 3;
 const sameId = (a, b) => a != null && b != null && String(a) === String(b);
 const byUnitNo = (a, b) => String(a.unit_no).localeCompare(String(b.unit_no), undefined, { numeric: true });
 /** The floor-plate polygon for a unit, looked up by its position on the floor (last two digits). */
@@ -314,23 +314,25 @@ export function FloorPlate({ tower, floor, picked, dim }) {
 
 /** The compare list as a table; floats over the stage, or sits inside the details panel. */
 function CompareTable({ inv, className }) {
-  const { compare, mode } = inv;
-  const cols = compare.slice(0, COMPARE_COLUMNS);
+  const { compare, s } = inv;
+  const cols = compare.slice(0, MAX_COMPARE);
+  const area = s.compare_area === 'sqm' ? 'sqm' : 'sqft';
+  const rows = [
+    ['Tower', ({ tower: t }) => t.name],
+    ['Floor', ({ unit: u }) => String(u.floor)],
+    ['Type', ({ unit: u }) => u.bhk ?? '—'],
+    ['Carpet', ({ unit: u }) => areaText(u.carpet_area, area)],
+    ['Facing', ({ unit: u }) => u.facing ?? '—'],
+    ['Status', ({ unit: u }) => STATUS_LABEL[u.status] ?? u.status],
+    ['Price', ({ unit: u }) => (priceRevealed(s, u.unit_no, inv.data) ? priceText(u.price, null) : '—')],
+  ].filter(([label]) => label !== 'Price' || cols.some((c) => priceRevealed(s, c.unit.unit_no, inv.data)));
   return (
     <div className={`glass-panel inv-compare ${className}`}>
       <div className="inv-panel-head"><Kicker>Compare</Kicker><div className="inv-compare-badge">{compare.length}</div></div>
       <table>
         <thead><tr><th />{cols.map(({ unit: u }) => <th key={u.unit_no}>{u.unit_no}</th>)}</tr></thead>
         <tbody>
-          {[
-            ['Tower', ({ tower: t }) => t.name],
-            ['Floor', ({ unit: u }) => String(u.floor)],
-            ['Type', ({ unit: u }) => u.bhk ?? '—'],
-            ['Carpet', ({ unit: u }) => areaText(u.carpet_area, mode === 'sqm' ? 'sqm' : 'standard')],
-            ['Facing', ({ unit: u }) => u.facing ?? '—'],
-            ['Status', ({ unit: u }) => STATUS_LABEL[u.status] ?? u.status],
-            ['Price', ({ unit: u }) => (priceRevealed(inv.s, u.unit_no, inv.data) ? priceText(u.price, null) : '—')],
-          ].filter(([label]) => label !== 'Price' || cols.some((c) => priceRevealed(inv.s, c.unit.unit_no, inv.data))).map(([label, fn]) => (
+          {compareRows(rows, cols, s.compare_diff === true).map(([label, fn]) => (
             <tr key={label}><td className="inv-td-label">{label.toUpperCase()}</td>{cols.map((c) => <td key={c.unit.unit_no}>{fn(c)}</td>)}</tr>
           ))}
         </tbody>

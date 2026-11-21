@@ -22,6 +22,8 @@ export function defaultKiosk(slug) {
       price_units: [],
       // Unit numbers matching the tablet's filters (null = no filter). The filter values stay on the tablet.
       match_units: null,
+      // The compare table: hide rows that match, and the area unit.
+      compare_diff: false, compare_area: 'sqft',
       // Live 3D model: the tablet's camera {yaw, pitch (radians), zoom, tod (time of day, 0 = 05:00 … 1 = 21:00), season (today | summer | winter)} and its status filter (null = all).
       scene_cam: null, status_filter: null, plan_full: null,
     },
