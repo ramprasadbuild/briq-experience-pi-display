@@ -34,7 +34,8 @@ export function defaultKiosk(slug) {
 }
 
 /** True only when the tablet has revealed this unit's price. A missing or malformed list hides it. */
-export function priceRevealed(inventory, unitNo) {
+export function priceRevealed(inventory, unitNo, project) {
+  if (project?.lock_tv_prices === true) return false;
   const list = inventory?.price_units;
   return Array.isArray(list) && unitNo != null && list.some((n) => String(n) === String(unitNo));
 }

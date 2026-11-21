@@ -132,7 +132,7 @@ export default function Inventory({ data, s, meta }) {
           <KV label="Status" value={(STATUS_LABEL[tip.status] ?? tip.status).toUpperCase()} color={statusColor(tip.status)} />
           <KV label="Unit type" value={tip.bhk ?? '—'} />
           <KV label="Area" value={areaText(tip.carpet_area, 'sqft')} />
-          {priceRevealed(s, tip.unit_no) ? <KV label="Price" value={priceText(tip.price, null)} color={xc.gold} /> : null}
+          {priceRevealed(s, tip.unit_no, data) ? <KV label="Price" value={priceText(tip.price, null)} color={xc.gold} /> : null}
         </div>
       ) : null}
 
@@ -198,7 +198,7 @@ function Inventory3D({ inv, meta }) {
           <KV label="Status" value={(STATUS_LABEL[tip.status] ?? tip.status).toUpperCase()} color={statusColor(tip.status)} />
           <KV label="Unit type" value={tip.bhk ?? '—'} />
           <KV label="Area" value={areaText(tip.carpet_area, 'sqft')} />
-          {priceRevealed(s, tip.unit_no) ? <KV label="Price" value={priceText(tip.price, null)} color={xc.gold} /> : null}
+          {priceRevealed(s, tip.unit_no, data) ? <KV label="Price" value={priceText(tip.price, null)} color={xc.gold} /> : null}
         </div>
       ) : null}
 
@@ -216,7 +216,7 @@ function Inventory3D({ inv, meta }) {
                 <KV label="Type" value={picked.bhk ?? '—'} />
                 <KV label="Area" value={areaText(picked.carpet_area, 'sqft')} />
                 <KV label="Facing" value={picked.facing ?? '—'} />
-                {priceRevealed(s, picked.unit_no) ? <KV label="Price" value={priceText(picked.price, null)} color={xc.gold} /> : null}
+                {priceRevealed(s, picked.unit_no, data) ? <KV label="Price" value={priceText(picked.price, null)} color={xc.gold} /> : null}
               </div>
               {plan ? <img className="inv3d-unit-plan" src={plan} alt="" /> : <FlatPlan className="inv3d-unit-plan" at={planAt} measured={s.unit_mode === 'sqft'} />}
             </div>
@@ -327,8 +327,8 @@ function CompareTable({ inv, className }) {
             ['Carpet', ({ unit: u }) => areaText(u.carpet_area, mode === 'sqm' ? 'sqm' : 'standard')],
             ['Facing', ({ unit: u }) => u.facing ?? '—'],
             ['Status', ({ unit: u }) => STATUS_LABEL[u.status] ?? u.status],
-            ['Price', ({ unit: u }) => (priceRevealed(inv.s, u.unit_no) ? priceText(u.price, null) : '—')],
-          ].filter(([label]) => label !== 'Price' || cols.some((c) => priceRevealed(inv.s, c.unit.unit_no))).map(([label, fn]) => (
+            ['Price', ({ unit: u }) => (priceRevealed(inv.s, u.unit_no, inv.data) ? priceText(u.price, null) : '—')],
+          ].filter(([label]) => label !== 'Price' || cols.some((c) => priceRevealed(inv.s, c.unit.unit_no, inv.data))).map(([label, fn]) => (
             <tr key={label}><td className="inv-td-label">{label.toUpperCase()}</td>{cols.map((c) => <td key={c.unit.unit_no}>{fn(c)}</td>)}</tr>
           ))}
         </tbody>
@@ -487,7 +487,7 @@ function UnitView({ inv }) {
   const detailRows = [
     ['Unit', unit.unit_no], ['Type', unit.bhk ?? '—'], ['Status', STATUS_LABEL[unit.status] ?? unit.status],
     ['Carpet', areaText(unit.carpet_area, mode === '3d' ? 'standard' : mode)], ['Facing', unit.facing ?? '—'],
-    ...(priceRevealed(s, unit.unit_no) ? [['Indicative price', priceText(unit.price, null)]] : []),
+    ...(priceRevealed(s, unit.unit_no, inv.data) ? [['Indicative price', priceText(unit.price, null)]] : []),
   ];
   const kvColor = (k) => (k === 'Status' ? statusColor(unit.status) : k === 'Indicative price' ? xc.gold : undefined);
 

@@ -22,6 +22,12 @@ test('a missing or malformed list hides the price', () => {
   assert.equal(priceRevealed({ price_units: ['A-1'] }, null), false);
 });
 
+test('a builder price lock wins over the presenter', () => {
+  const inventory = { price_units: ['A-1'] };
+  assert.equal(priceRevealed(inventory, 'A-1', { lock_tv_prices: false }), true);
+  assert.equal(priceRevealed(inventory, 'A-1', { lock_tv_prices: true }), false);
+});
+
 test('a new presentation clears revealed prices', () => {
   const shown = viewReducer(viewReducer(initialView, { type: 'frame', state: { cmd: 'present', slug: 'p' } }), {
     type: 'frame', state: { v: 2, slug: 'p', chapter: 'inventory', inventory: { price_units: ['A-1'] } },
