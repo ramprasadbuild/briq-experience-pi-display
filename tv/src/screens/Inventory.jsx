@@ -49,7 +49,7 @@ const metresText = (ft, digits) => `${(ft[0] * 0.3048).toFixed(digits)} × ${(ft
  * level with no unit to show) degrade to the nearest sensible level instead of a blank stage.
  */
 function useInventory(rawData, s) {
-  const data = useMemo(() => withUnitStatuses(rawData), [rawData]);
+  const data = useMemo(() => withUnitStatuses(rawData, s.live_status ?? null), [rawData, s.live_status]);
   const towers = data.towers ?? [];
   const pack = useMemo(() => resolveRenderPack(data), [data]);
   const lookup = useMemo(() => {
@@ -147,7 +147,8 @@ export default function Inventory({ data, s, meta }) {
 
 
 function Inventory3D({ inv, meta }) {
-  const { data, s, towers, tower, level, tip, floorNo, floorUnits, towerUnits, cfg, cfgOf, totals, statuses, compare } = inv;
+  const { data, s, towers, tower, level, tip, floorNo, towerUnits, cfg, cfgOf, totals, statuses, compare } = inv;
+  const floorUnits = towerUnits.filter((u) => Number(u.floor) === floorNo).sort(byUnitNo);
   const picked = level === 'floor' ? tip : null;
   const panel = level === 'floor' && floorNo != null;
   const state = {

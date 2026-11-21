@@ -13,9 +13,16 @@ export function normalizeUnitStatus(raw) {
 export const unitStatusOf = (u) => normalizeUnitStatus(u?.display_status ?? u?.status);
 
 /** A copy of the project with every unit's status normalised. */
-export function withUnitStatuses(data) {
+export function withUnitStatuses(data, live = null) {
   if (!Array.isArray(data?.towers)) return data;
-  return { ...data, towers: data.towers.map((t) => ({ ...t, units: (t.units ?? []).map((u) => ({ ...u, status: unitStatusOf(u) })) })) };
+  const has = (no) => !!live && Object.prototype.hasOwnProperty.call(live, String(no));
+  const towers = data.towers.map((t) => {
+    const units = (t.units ?? []).map((u) => ({ ...u, status: has(u.unit_no) ? normalizeUnitStatus(live[String(u.unit_no)]) : unitStatusOf(u) }));
+    return { ...t, units, available: live ? units.filter((u) => u.status === 'available').length : t.available };
+  });
+  if (!live) return { ...data, towers };
+  const all = towers.flatMap((t) => t.units);
+  return { ...data, towers, availability: { ...data.availability, available: all.filter((u) => u.status === 'available').length } };
 }
 
 /** Legend order: the usual three always, Booked and Blocked only when a unit has them. */
