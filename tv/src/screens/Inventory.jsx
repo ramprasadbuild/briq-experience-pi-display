@@ -7,6 +7,7 @@ import { centroid, floorPlateFor, resolveRenderPack, unitPosition } from '../ren
 import { STATUS_LABEL, statusColor, xc } from '../tokens.js';
 import { legendStatuses, withUnitStatuses } from '../unitStatus.js';
 import { exploreTab } from '../unitExplore.js';
+import { balconyView } from '../balconyView.js';
 import { Empty, Kicker } from '../ui/Chrome.jsx';
 import HotspotImage from '../ui/HotspotImage.jsx';
 import Icon from '../ui/Icon.jsx';
@@ -488,6 +489,7 @@ function FloorView({ inv }) {
 function UnitView({ inv }) {
   const { s, unit, unitRender, modes, mode, showDetails, compare, compareInPanel, plate, shown, towerUnits, cfgOf } = inv;
   const tab = exploreTab(s);
+  const balcony = tab === 'balcony' ? balconyView(s, inv.data, inv.tower, unit) : null;
 
   const segmented = (
     <div className="inv-seg">
@@ -573,7 +575,7 @@ function UnitView({ inv }) {
     </div>
   );
 
-  const detailsPanel = tab === 'plan' ? null : tab === 'vaastu' ? vaastuPanel : tab === 'dimensions' ? dimensionsPanel : showDetails || tab === 'details' ? (
+  const detailsPanel = tab === 'plan' || tab === 'balcony' ? null : tab === 'vaastu' ? vaastuPanel : tab === 'dimensions' ? dimensionsPanel : showDetails || tab === 'details' ? (
     <div className="glass-panel inv-details-panel">
       <Kicker color="var(--textFaint)">Flat details</Kicker>
       <div>
@@ -590,7 +592,12 @@ function UnitView({ inv }) {
     <div className="inv-unit">
       <div className="inv-unit-top">{segmented}</div>
       <div className="inv-unit-image">
-        {img ? (
+        {balcony ? (
+          <>
+            {balcony.url ? <img className="inv-plan" src={balcony.url} alt="" /> : <div className="inv-center"><Icon name="home" size="2.6rem" color="var(--textFaint)" /><div className="inv-hint">No render for {balcony.label.toLowerCase()} floors yet.</div></div>}
+            <div className="glass-panel" style={{ position: 'absolute', left: '1rem', bottom: '1rem', padding: '0.6rem 1rem', fontSize: '1.15rem' }}>Balcony view · {balcony.label} floors</div>
+          </>
+        ) : img ? (
           <HotspotImage
             className="inv-fill"
             src={img}
