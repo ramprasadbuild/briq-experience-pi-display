@@ -13,7 +13,7 @@
 // loads the same code as a classic-script bundle in a WebView (presenter: sends taps and the
 // camera). Layout is deterministic, so both screens draw the identical model.
 import * as THREE from 'three';
-import { buildSkin, describeModel, loadModel } from './model.js';
+import { buildSkin, describeModel, loadModel, floorAtHeight } from './model.js';
 
 const FH = 3.2;          // floor height (m)
 const UW = 9.5;          // flat width along the facade
@@ -642,6 +642,15 @@ export function createScene(container, opts = {}) {
     } else if (st.level !== 'aerial' && f) {
       const hitCell = ray.intersectObject(f.cells, false)[0];
       if (hitCell && hitCell.instanceId != null) return { unit: f.live[hitCell.instanceId].unit, tower: f.tower };
+    }
+    // A tap on the tower in focus stays on it: a neighbour's invisible hit box must not take it.
+    if (st.level !== 'aerial' && f) {
+      const own = ray.intersectObject(f.hit, false)[0];
+      if (own) {
+        const floor = f.model ? floorAtHeight(f.part, f.L.floors, own.point.y) : null;
+        const cell = floor != null ? f.live.find((c) => c.f === floor) : null;
+        return cell ? { unit: cell.unit, tower: f.tower } : { tower: f.tower };
+      }
     }
     const hits = ray.intersectObjects(towers.map((t) => t.hit), false);
     const t = hits[0] && towers.find((x) => x.hit === hits[0].object);

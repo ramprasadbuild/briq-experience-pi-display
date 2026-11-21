@@ -60,6 +60,13 @@ function outline(part) {
  * order around the floor. Returns the mesh plus, per flat, its vertex range (to recolour it) and,
  * per triangle, which flat it belongs to (to pick it).
  */
+/** The floor at a height on the tower, using the same bands as the skin. Null above or below them. */
+export function floorAtHeight(part, floors, y) {
+  const y0 = part.box.min.y + part.size.y * 0.07; const fh = (part.size.y * 0.83) / floors;
+  const floor = Math.floor((y - y0) / fh) + 1;
+  return floor >= 1 && floor <= floors ? floor : null;
+}
+
 export function buildSkin(part, layout) {
   const ring = outline(part);
   const n = ring.length;
