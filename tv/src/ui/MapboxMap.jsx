@@ -8,7 +8,7 @@ import { xc } from '../tokens.js';
  * online with a token; reports `onFail` (no tiles within 12 s, style error) so the chapter can
  * fall back to the offline schematic.
  */
-export default function MapboxMap({ token, site, places, poi, is3d, cam, onFail }) {
+export default function MapboxMap({ token, site, places, poi, is3d, cam, onFail, filmIds, filmRoutes }) {
   const el = useRef(null);
   const mapRef = useRef(null);
   const markers = useRef([]);
@@ -53,6 +53,8 @@ export default function MapboxMap({ token, site, places, poi, is3d, cam, onFail 
     map.on('load', () => {
       clearTimeout(timer);
       map.addSource('link', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      map.addSource('film-routes', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      map.addLayer({ id: 'film-routes', type: 'line', source: 'film-routes', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': xc.gold, 'line-width': 3, 'line-opacity': 0.8 } });
       map.addLayer({ id: 'link', type: 'line', source: 'link', layout: { 'line-cap': 'round' }, paint: { 'line-color': xc.gold, 'line-width': 4, 'line-opacity': 0.85, 'line-dasharray': [1.6, 1.4] } });
       const labelLayer = (map.getStyle().layers || []).find((l) => l.type === 'symbol' && l.layout && l.layout['text-field']);
       map.addLayer({
@@ -87,6 +89,19 @@ export default function MapboxMap({ token, site, places, poi, is3d, cam, onFail 
     if (!map || !cam || !Number.isFinite(Number(cam.lng)) || !Number.isFinite(Number(cam.lat))) return;
     map.easeTo({ center: [Number(cam.lng), Number(cam.lat)], zoom: Number(cam.zoom) || map.getZoom(), bearing: Number(cam.bearing) || 0, pitch: Number(cam.pitch) || 0, duration: 120, easing: (t) => t });
   }, [cam]);
+
+  // Film: only the chapter's pins and its saved roads. Nothing is fetched during a meeting.
+  const filmKey = filmIds ? [...filmIds].join(',') : null;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    markers.current.forEach((m, i) => { m.el.style.opacity = !filmIds || filmIds.has(places[i]?.id) ? '1' : '0'; });
+    const apply = () => map.getSource('film-routes')?.setData({
+      type: 'FeatureCollection',
+      features: (filmRoutes ?? []).filter((c) => c.length > 1).map((coordinates) => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } })),
+    });
+    if (map.loaded()) apply(); else map.once('load', apply);
+  }, [filmKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const map = mapRef.current;

@@ -19,3 +19,11 @@
 .mb-pin.site { width: 3.4rem; height: 3.4rem; font-size: 1.4rem; border-width: 0.25rem; }
 .mb-pin.on { transform: scale(1.35); z-index: 2; }
 .mb-pin.upcoming { background: #fffdfa !important; border-style: dashed; }
+
+/* ---- Location film: the chapter card over the map ------------------------------------------- */
+.loc-film { position: absolute; left: var(--edge); bottom: 2.4rem; z-index: 12; width: min(46rem, 60%); padding: 1.6rem 1.9rem; display: flex; flex-direction: column; gap: 0.6rem; animation: fade-in 500ms ease both; }
+.loc-film-title { font-family: var(--display); font-size: 2.7rem; line-height: 1.15; color: var(--text); }
+.loc-film-sub { font-size: 1.35rem; color: var(--textDim); }
+.loc-film-cards { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.4rem; }
+.loc-film-card { padding: 0.7rem 0.9rem; border-radius: 0.6rem; background: rgba(255, 255, 255, 0.07); font-size: 1.15rem; color: var(--text); }
+.loc-film-card small { display: block; margin-top: 0.2rem; font-size: 0.95rem; color: var(--textFaint); }
