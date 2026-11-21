@@ -1,6 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { haversineKm, kmText } from '../format.js';
 import { decodeLine, filmChapter, sourceName } from '../locationFilm.js';
+import { mapView } from '../locationView.js';
 import { vcat, xc } from '../tokens.js';
 import { ChapterHead, Empty, Kicker, Pill } from '../ui/Chrome.jsx';
 import './Location.css';
@@ -34,12 +35,15 @@ export default function Location({ data, s, meta, status }) {
   const chapter = filmChapter(s, data);
   const filmIds = chapter ? new Set(chapter.place_ids) : null;
   const poi = chapter || s.poi == null ? null : Number(s.poi);
+  const category = !chapter && s.category ? s.category : null;
+  const full = !chapter && !!s.full;
+  const view = mapView(places, filmIds, category, poi);
   const focus = poi != null ? places[poi] ?? null : null;
   // The live map needs the token and the internet — not the CRM backend. `status.online` is the box's
   // check-in with the backend; when that is down (or being moved) the TV still has internet and must
   // still show the real map. If Mapbox itself can't load, `mapFailed` drops to the schematic.
   const live = !!status?.mapbox_token && navigator.onLine && !mapFailed;
-  const byCat = places.reduce((acc, p, idx) => { (acc[p.category] ||= []).push({ ...p, idx }); return acc; }, {});
+  const byCat = places.reduce((acc, p, idx) => { if (!category || p.category === category) (acc[p.category] ||= []).push({ ...p, idx }); return acc; }, {});
   const readout = s.measuring
     ? 'Measuring distances between places'
     : focus ? `${focus.name}${focus.distance ? ` · ${focus.distance} from site` : ''}` : (data.address ?? data.location ?? '');
@@ -48,12 +52,12 @@ export default function Location({ data, s, meta, status }) {
     <div className="loc">
       <div className="loc-map">
         {live ? (
-          <Suspense fallback={<Schematic site={site} places={filmIds ? places.filter((p) => filmIds.has(p.id)) : places} poi={poi} />}>
-            <MapboxMap token={status.mapbox_token} site={site} places={places} poi={poi} is3d={!!s.is_3d} cam={chapter ? chapter.camera : s.map_cam} onFail={() => setMapFailed(true)}
+          <Suspense fallback={<Schematic site={site} places={view.places} poi={view.poi} />}>
+            <MapboxMap token={status.mapbox_token} site={site} places={places} poi={poi} is3d={!!s.is_3d} cam={chapter ? chapter.camera : s.map_cam} onFail={() => setMapFailed(true)} category={category}
               filmIds={filmIds} filmRoutes={chapter ? places.filter((p) => filmIds.has(p.id) && p.route?.line && !p.route.failed).map((p) => decodeLine(p.route.line)) : null} />
           </Suspense>
         ) : (
-          <Schematic site={site} places={filmIds ? places.filter((p) => filmIds.has(p.id)) : places} poi={poi} />
+          <Schematic site={site} places={view.places} poi={view.poi} />
         )}
       </div>
 
@@ -74,17 +78,18 @@ export default function Location({ data, s, meta, status }) {
           ) : null}
         </div>
       ) : null}
-      {chapter ? null : <ChapterHead data={data} meta={meta} />}
-      {chapter ? null : <div className="loc-tools">
+      {chapter || full ? null : <ChapterHead data={data} meta={meta} />}
+      {chapter || full ? null : <div className="loc-tools">
         <Pill icon="maximize" on={poi == null && !s.measuring}>All</Pill>
         <Pill icon="box" on={!!s.is_3d}>3D</Pill>
         <Pill icon="ruler" on={!!s.measuring}>Distance</Pill>
         {!live ? <Pill icon="wifi-off">Offline map</Pill> : null}
       </div>}
 
-      {chapter ? null : <div className="glass-panel loc-panel">
+      {chapter || full ? null : <div className="glass-panel loc-panel">
         <Kicker>The address</Kicker>
         <div className="loc-site">{data.name}</div>
+        {focus?.photo ? <img className="loc-photo" src={focus.photo} alt="" /> : null}
         <div className="loc-readout">{readout}</div>
         <div className="loc-list">
           {Object.entries(byCat).map(([cat, items]) => (

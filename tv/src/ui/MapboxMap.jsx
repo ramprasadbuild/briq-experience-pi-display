@@ -8,7 +8,7 @@ import { xc } from '../tokens.js';
  * online with a token; reports `onFail` (no tiles within 12 s, style error) so the chapter can
  * fall back to the offline schematic.
  */
-export default function MapboxMap({ token, site, places, poi, is3d, cam, onFail, filmIds, filmRoutes }) {
+export default function MapboxMap({ token, site, places, poi, is3d, cam, onFail, filmIds, filmRoutes, category }) {
   const el = useRef(null);
   const mapRef = useRef(null);
   const markers = useRef([]);
@@ -91,11 +91,11 @@ export default function MapboxMap({ token, site, places, poi, is3d, cam, onFail,
   }, [cam]);
 
   // Film: only the chapter's pins and its saved roads. Nothing is fetched during a meeting.
-  const filmKey = filmIds ? [...filmIds].join(',') : null;
+  const filmKey = `${filmIds ? [...filmIds].join(',') : ''}|${category ?? ''}`;
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    markers.current.forEach((m, i) => { m.el.style.opacity = !filmIds || filmIds.has(places[i]?.id) ? '1' : '0'; });
+    markers.current.forEach((m, i) => { m.el.style.opacity = (filmIds ? filmIds.has(places[i]?.id) : !category || places[i]?.category === category) ? '1' : '0'; });
     const apply = () => map.getSource('film-routes')?.setData({
       type: 'FeatureCollection',
       features: (filmRoutes ?? []).filter((c) => c.length > 1).map((coordinates) => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } })),

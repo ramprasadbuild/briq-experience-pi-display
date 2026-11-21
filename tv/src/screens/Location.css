@@ -27,3 +27,5 @@
 .loc-film-cards { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.4rem; }
 .loc-film-card { padding: 0.7rem 0.9rem; border-radius: 0.6rem; background: rgba(255, 255, 255, 0.07); font-size: 1.15rem; color: var(--text); }
 .loc-film-card small { display: block; margin-top: 0.2rem; font-size: 0.95rem; color: var(--textFaint); }
+
+.loc-photo { width: 100%; height: 11rem; object-fit: cover; border-radius: 0.7rem; }
