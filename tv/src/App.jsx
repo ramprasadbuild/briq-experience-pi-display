@@ -18,7 +18,9 @@ import Signage from './screens/Signage.jsx';
 import VR from './screens/VR.jsx';
 import Walkthrough from './screens/Walkthrough.jsx';
 import { TABLET_GONE_MS, tabletMissing } from './tabletLink.js';
+import { inkReducer } from './ink.js';
 import { Empty, Loading } from './ui/Chrome.jsx';
+import InkOverlay from './ui/InkOverlay.jsx';
 
 const SCREENS = { home: Home, renders: Renders, inventory: Inventory, brochure: Brochure, vr: VR, walkthrough: Walkthrough, location: Location, masterplan: MasterPlan };
 
@@ -52,7 +54,8 @@ function Kiosk({ data, kiosk, status }) {
 export default function App() {
   const { status, identify, contentTick, connected } = useDevice();
   const [view, dispatch] = useReducer(viewReducer, initialView);
-  useRelayFrames(dispatch);
+  const [ink, inkDispatch] = useReducer(inkReducer, []);
+  useRelayFrames(dispatch, inkDispatch);
   const signage = useSignage();
   // Host bridge: the subscriptions above are in place; ask for status and the last command/state.
   useEffect(() => { if (hostBridge) toHost({ t: 'ready' }); }, []);
@@ -65,6 +68,9 @@ export default function App() {
   const tabletGone = useIdleFor(view.mode === 'present' && tabletMissing(status), TABLET_GONE_MS);
   const presenting = view.mode === 'present' && !tabletGone;
   const idleLong = useIdleFor(!presenting, IDLE_LOOP_AFTER_MS);
+  // A drawing never outlives the presentation it was made on.
+  useEffect(() => { if (!presenting) inkDispatch({ ink: 'clear' }); }, [presenting]);
+  useEffect(() => { inkDispatch({ ink: 'clear' }); }, [view.slug]);
 
   let body;
   if (!presenting) {
@@ -98,6 +104,7 @@ export default function App() {
   return (
     <div className="app">
       {body}
+      {presenting ? <InkOverlay strokes={ink} /> : null}
       {identify ? (
         <div className="identify">
           <div className="identify-card">

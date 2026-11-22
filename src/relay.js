@@ -104,6 +104,11 @@ export class LocalRelay {
     }
     this.cloudMuted = false;
     if (state == null || typeof state !== 'object') return;
+    // The presenter's pencil is live only: forwarded, never kept for replay.
+    if (typeof state.ink === 'string') {
+      sendToAll(this.viewers, { t: 'state', state });
+      return;
+    }
     if (source !== 'box') this.lastSource = source;
     if (typeof state.cmd === 'string') {
       this.lastCommand = state;

@@ -58,10 +58,14 @@ export function useSignage() {
   return signage;
 }
 
-/** Presenter frames → `dispatch({type:'frame', state, at})` for the kioskState reducer. */
-export function useRelayFrames(dispatch) {
+/** Presenter frames → `dispatch({type:'frame', state, at})` for the kioskState reducer; pencil frames → `onInk`. */
+export function useRelayFrames(dispatch, onInk) {
   useEffect(() => {
-    const onMessage = (m) => { if (m.t === 'state') dispatch({ type: 'frame', state: m.state, at: Date.now() }); };
+    const onMessage = (m) => {
+      if (m.t !== 'state') return;
+      if (typeof m.state?.ink === 'string') onInk(m.state);
+      else dispatch({ type: 'frame', state: m.state, at: Date.now() });
+    };
     if (hostBridge) return onHost(onMessage);
     return openSocket(`${wsBase()}/relay?role=viewer`, { onMessage });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
