@@ -32,3 +32,6 @@ export function decodeLine(line) {
   }
   return out;
 }
+
+/** The line on screen: the Hindi one while Hindi narration is on, when the chapter has one. */
+export const filmSubtitle = (chapter, lang) => (lang === 'hi' && chapter.subtitle_hi?.trim() ? chapter.subtitle_hi : chapter.subtitle);

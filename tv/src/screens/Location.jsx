@@ -1,6 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { haversineKm, kmText } from '../format.js';
-import { decodeLine, filmChapter, sourceName } from '../locationFilm.js';
+import { decodeLine, filmChapter, filmSubtitle, sourceName } from '../locationFilm.js';
 import { dayRoute } from '../locationDay.js';
 import { mapView } from '../locationView.js';
 import { vcat, xc } from '../tokens.js';
@@ -69,7 +69,7 @@ export default function Location({ data, s, meta, status }) {
         <div className="glass-panel loc-film">
           <Kicker>{`Chapter ${s.film.chapter + 1} of ${data.location_film.chapters.length}`}</Kicker>
           <div className="loc-film-title">{chapter.title}</div>
-          {chapter.subtitle ? <div className="loc-film-sub">{chapter.subtitle}</div> : null}
+          {filmSubtitle(chapter, s.film?.lang) ? <div className="loc-film-sub">{filmSubtitle(chapter, s.film?.lang)}</div> : null}
           {chapter.cards?.length ? (
             <div className="loc-film-cards">
               {chapter.cards.slice(0, 4).map((c, i) => (
