@@ -26,10 +26,25 @@ const TOWNSHIP = {
   ],
 };
 
-/** The master plan to show for a project; null when it has none (the chapter then reads "Soon"). */
-export function masterPlanFor(_data) {
-  return TOWNSHIP;
+
+const UNITS = { towers: tower, villas: { one: 'villa', many: 'villas' }, plots: { one: 'plot', many: 'plots' } };
+
+/** The project's own master plan when ops has set one up, else the bundled sample township. */
+export function masterPlanFor(data) {
+  const cfg = data?.masterplan;
+  if (!cfg?.zones?.length) return TOWNSHIP;
+  return {
+    id: 'project',
+    model: cfg.model_url || TOWNSHIP.model,
+    ambient: cfg.model_url ? null : TOWNSHIP.ambient,
+    zones: cfg.zones.map((z) => ({ ...z, unit: UNITS[z.kind] })),
+  };
 }
+
+export const zonesInPhase = (zones, showFuture) => zones.filter((z) => showFuture || z.phase !== 'future');
+export const hiddenZoneIds = (zones, showFuture) => (showFuture ? [] : zones.filter((z) => z.phase === 'future').map((z) => z.id));
+/** A bundled model sits under the app's base path; a project's own is a full URL or a local path. */
+export const modelUrl = (model, base) => (/^(https?:|file:|blob:|\/)/i.test(model) ? model : `${base}${model}`);
 
 /** Pune, for a project that has no pin on the map yet. */
 const DEFAULT_SITE = { lat: 18.5204, lng: 73.8567, place: 'Pune' };
@@ -45,7 +60,7 @@ export function globeSiteFor(data) {
   return { lat, lng, place, sub: parts.length > 1 ? parts.join(' · ') : `${f(lat, 'N', 'S')} · ${f(lng, 'E', 'W')}` };
 }
 
-export const ZONE_KIND_LABEL = { towers: 'Residences', villas: 'Villas', amenity: 'Amenity', landmark: 'Landmark' };
+export const ZONE_KIND_LABEL = { towers: 'Residences', villas: 'Villas', plots: 'Plots', amenity: 'Amenity', landmark: 'Landmark' };
 
 /** "5 towers", "1 villa"; empty for a zone that is a single landmark. */
 export function zoneCountText(zone, count) {

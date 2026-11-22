@@ -224,6 +224,7 @@ export function createMasterPlan(el, opts = {}) {
 
   let disposed = false; let raf = 0; let dirty = true; let lastT = performance.now();
   let home = null;                  // { target, span, bounds }
+  let hiddenIds = new Set();        // zones of a later phase, taken off the model
   let zoneDefs = [];                // host config: { id, match, name }
   let zones = [];                   // built: { id, name, count, box, center, radius, materials, pin, buildings }
   let selectedId = null;
@@ -410,12 +411,12 @@ export function createMasterPlan(el, opts = {}) {
 
     zones = [];
     for (const [key, grp] of groups) {
-      const materials = [];
+      const materials = []; const meshes = [];
       const add = (list, map) => {
         if (!list.length) return;
         const mat = new THREE.MeshLambertMaterial({ vertexColors: true, map: map || null, side: THREE.DoubleSide });
         const mesh = new THREE.Mesh(bake(list, !!map), mat); mesh.castShadow = true; mesh.receiveShadow = true; mesh.name = `zone:${key}`;
-        siteGroup.add(mesh); materials.push(mat);
+        siteGroup.add(mesh); materials.push(mat); meshes.push(mesh);
       };
       add(grp.plain, null);
       for (const [map, list] of grp.textured) add(list, map);
@@ -424,7 +425,7 @@ export function createMasterPlan(el, opts = {}) {
       const zone = {
         id: key, name: grp.def ? grp.def.name : '', selectable: !!grp.def, order: grp.def ? zoneDefs.indexOf(grp.def) : 999,
         count: grp.buildings.length, buildings: grp.buildings, box, center, radius: Math.hypot(size.x, size.z) / 2, height: size.y,
-        materials, glow: 0, dim: 0, pin: null,
+        materials, meshes, hidden: false, glow: 0, dim: 0, pin: null,
       };
       zones.push(zone);
     }
@@ -454,6 +455,7 @@ export function createMasterPlan(el, opts = {}) {
       pinLayer.appendChild(pin); z.pin = pin;
     }
 
+    applyHidden();
     buildLife();
     applyLook();
     resize();
@@ -826,7 +828,7 @@ export function createMasterPlan(el, opts = {}) {
     ray.setFromCamera(ndc, camera);
     let best = null; let bestD = Infinity;
     for (const z of zones) {
-      if (!z.selectable) continue;
+      if (!z.selectable || z.hidden) continue;
       for (const b of z.buildings) {
         if (!ray.ray.intersectBox(b.box, hit)) continue;
         const d = hit.distanceToSquared(ray.ray.origin);
@@ -871,6 +873,14 @@ export function createMasterPlan(el, opts = {}) {
     if (z && move && home) fly(zonePose(z), 1500);
     invalidate();
   }
+  function applyHidden() {
+    for (const z of zones) {
+      z.hidden = hiddenIds.has(z.id);
+      z.meshes.forEach((m) => { m.visible = !z.hidden; });
+      if (z.hidden && z.pin) z.pin.classList.add('off');
+    }
+    invalidate();
+  }
   function stepGlow(dt) {
     let moving = false; const k = Math.min(1, dt * 6);
     const any = selectedId != null && zones.some((z) => z.id === selectedId);
@@ -896,7 +906,7 @@ export function createMasterPlan(el, opts = {}) {
   function placePins() {
     const w = el.clientWidth; const h = el.clientHeight;
     for (const z of zones) {
-      if (!z.pin) continue;
+      if (!z.pin || z.hidden) continue;
       pv.set(z.center.x, z.box.max.y + 6, z.center.z).project(camera);
       const visible = pv.z > -1 && pv.z < 1 && Math.abs(pv.x) < 1.05 && Math.abs(pv.y) < 1.05;
       z.pin.classList.toggle('off', !visible);
@@ -949,6 +959,8 @@ export function createMasterPlan(el, opts = {}) {
       // A rebuild needs the model's own geometry, which build() frees; reload it from the same URL.
       if (modelRoot && zones.length) { const url = modelUrl; modelUrl = null; modelRoot = null; this.setModel(url); }
     },
+    /** Take these zones (a later phase) off the model; an empty list shows everything. */
+    setHidden(ids) { hiddenIds = new Set(ids || []); applyHidden(); },
     /** Cars and birds for this model (masterplan/ambient.js); null switches them off. */
     setAmbient(def) { ambientDef = def && typeof def === 'object' ? def : null; if (home) buildLife(); },
     /** Where a point of the painted plan (fractions of its width and height) lies in the model: [x, z], or null without a plan. */

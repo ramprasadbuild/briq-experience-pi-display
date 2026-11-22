@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { pad2 } from '../format.js';
-import { globeSiteFor, masterPlanFor, ZONE_KIND_LABEL, zoneCountText } from '../masterplan/pack.js';
+import { globeSiteFor, hiddenZoneIds, masterPlanFor, ZONE_KIND_LABEL, zoneCountText, zonesInPhase } from '../masterplan/pack.js';
 import { ChapterHead, Empty, Kicker, Loading, Pill } from '../ui/Chrome.jsx';
 import MasterPlan3D from '../ui/MasterPlan3D.jsx';
 import './MasterPlan.css';
@@ -26,7 +26,8 @@ export default function MasterPlan({ data, s, meta }) {
   }
 
   // The zones the model really has, in the pack's (tour) order — the tablet counts stops the same way.
-  const stops = pack.zones.filter((z) => found.some((f) => f.id === z.id));
+  const showFuture = !!s.show_future;
+  const stops = zonesInPhase(pack.zones, showFuture).filter((z) => found.some((f) => f.id === z.id));
   const zone = stops.find((z) => z.id === s.zone) ?? null;
   const index = zone ? stops.indexOf(zone) : -1;
   const count = found.find((f) => f.id === s.zone)?.count ?? 0;
@@ -35,6 +36,8 @@ export default function MasterPlan({ data, s, meta }) {
   const lighting = s.lighting === 'evening' ? 'evening' : 'day';
   // The card covers the right of the screen; slide the picture left so the zone sits in what is left.
   const shiftX = zone ? -0.125 : 0;
+  const photos = zone?.photos ?? [];
+  const photo = photos.length ? photos[Math.min(Number(s.photo) || 0, photos.length - 1)] : null;
 
   return (
     <div className="mp">
@@ -44,7 +47,7 @@ export default function MasterPlan({ data, s, meta }) {
         zones={pack.zones}
         ambient={pack.ambient}
         site={site}
-        state={{ zone: s.zone ?? null, lighting, rain: !!s.rain, shiftX, cam: s.cam ?? null, globe: !!s.globe }}
+        state={{ zone: s.zone ?? null, lighting, rain: !!s.rain, shiftX, cam: s.cam ?? null, globe: !!s.globe, hidden: hiddenZoneIds(pack.zones, showFuture) }}
         onZones={setFound}
         onStatus={setStatus}
         onIntro={() => setIntroDone(true)}
@@ -58,13 +61,16 @@ export default function MasterPlan({ data, s, meta }) {
       <div className="mp-light">
         <Pill on={lighting === 'day'}>Daylight</Pill>
         <Pill on={lighting === 'evening'}>Golden hour</Pill>
+        {pack.zones.some((z) => z.phase === 'future') ? <Pill on={showFuture}>{showFuture ? 'All phases' : 'Today'}</Pill> : null}
         {s.rain ? <Pill on>Rain</Pill> : null}
       </div>
 
       {zone ? (
         <div className="glass-panel mp-card" key={zone.id}>
           <Kicker>{`${ZONE_KIND_LABEL[zone.kind] ?? 'Zone'} · ${pad2(index + 1)} / ${pad2(stops.length)}`}</Kicker>
+          {photo ? <img className="mp-card-photo" src={photo} alt="" /> : null}
           <div className="mp-card-name">{zone.name}</div>
+          {zone.phase === 'future' ? <div className="mp-card-count">FUTURE PHASE</div> : null}
           {countText ? <div className="mp-card-count">{countText.toUpperCase()}</div> : null}
           <div className="mp-card-blurb">{zone.blurb}</div>
         </div>

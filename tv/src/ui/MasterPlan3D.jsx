@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { modelUrl } from '../masterplan/pack.js';
 import { createMasterPlan } from '../masterplan/scene.js';
 
 /**
@@ -40,12 +41,14 @@ export default function MasterPlan3D({ model, zones, ambient, site = null, state
     }
     sc.setZones(JSON.parse(zonesKey).map(([id, match, name]) => ({ id, match, name })));
     sc.setAmbient(ambient ?? null);
-    sc.setModel(`${import.meta.env.BASE_URL}${model}`);
+    sc.setModel(modelUrl(model, import.meta.env.BASE_URL));
     scene.current = sc; applied.current = {};
     return () => { scene.current = null; sc.dispose(); };
   }, [model, zonesKey, ambient]);
 
-  const { zone = null, lighting = 'day', rain = false, shiftX = 0, cam = null, globe = false } = state ?? {};
+  const { zone = null, lighting = 'day', rain = false, shiftX = 0, cam = null, globe = false, hidden = [] } = state ?? {};
+  const hiddenKey = hidden.join(',');
+  useEffect(() => { scene.current?.setHidden(hiddenKey ? hiddenKey.split(',') : []); }, [hiddenKey, model, zonesKey]);
   // The tablet started its opening: play it here too. It ended (or was skipped): head into the site.
   useEffect(() => {
     const sc = scene.current;
