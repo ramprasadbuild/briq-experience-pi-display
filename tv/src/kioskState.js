@@ -34,7 +34,7 @@ export function defaultKiosk(slug) {
     brochure: { page: 1, zoom: 1 },
     vr: { scene_idx: null, node_id: null, cam: null },
     walkthrough: { playing: false, time: 0, rate: 1, muted: false, at: null },
-    location: { poi: null, is_3d: false, measuring: false, map_cam: null, film: null, category: null, full: false },
+    location: { poi: null, is_3d: false, measuring: false, map_cam: null, film: null, category: null, full: false, day: null },
     // The 3D township: the picked zone (a pack zone id), the light, the guided tour's stop (index into
     // the pack's zones; null = not touring) and the tablet's camera {tx, ty, tz, r, phi, theta}.
     masterplan: { zone: null, lighting: 'day', rain: false, tour: null, cam: null, globe: false },

@@ -8,7 +8,7 @@ import { xc } from '../tokens.js';
  * online with a token; reports `onFail` (no tiles within 12 s, style error) so the chapter can
  * fall back to the offline schematic.
  */
-export default function MapboxMap({ token, site, places, poi, is3d, cam, onFail, filmIds, filmRoutes, category }) {
+export default function MapboxMap({ token, site, places, poi, is3d, cam, onFail, filmIds, filmRoutes, category, routeKey = '', frame }) {
   const el = useRef(null);
   const mapRef = useRef(null);
   const markers = useRef([]);
@@ -91,7 +91,7 @@ export default function MapboxMap({ token, site, places, poi, is3d, cam, onFail,
   }, [cam]);
 
   // Film: only the chapter's pins and its saved roads. Nothing is fetched during a meeting.
-  const filmKey = `${filmIds ? [...filmIds].join(',') : ''}|${category ?? ''}`;
+  const filmKey = `${filmIds ? [...filmIds].join(',') : ''}|${category ?? ''}|${routeKey}`;
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -102,6 +102,20 @@ export default function MapboxMap({ token, site, places, poi, is3d, cam, onFail,
     });
     if (map.loaded()) apply(); else map.once('load', apply);
   }, [filmKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // My Day: frame this step's trip; when the day ends, go back to the whole area.
+  const wasDay = useRef(false);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || (!routeKey && !wasDay.current)) return;
+    wasDay.current = !!routeKey;
+    const apply = () => {
+      if (frame?.length > 1) map.fitBounds(frame.reduce((b, c) => b.extend(c), new mapboxgl.LngLatBounds(frame[0], frame[0])), { padding: 180, maxZoom: 16, duration: 800 });
+      else if (frame?.length === 1) map.flyTo({ center: frame[0], zoom: 15.2, duration: 900 });
+      else if (bounds.current && !bounds.current.isEmpty()) map.fitBounds(bounds.current, { padding: 120, maxZoom: 15, duration: 600 });
+    };
+    if (map.loaded()) apply(); else map.once('load', apply);
+  }, [routeKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const map = mapRef.current;
