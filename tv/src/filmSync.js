@@ -6,10 +6,14 @@
 export const SEEK_GAP_S = 3;
 /** After a seek, give the film this long to settle before seeking again. */
 export const SEEK_COOLDOWN_MS = 6000;
+/** A seek still unfinished after this long means the hardware decoder has hung. */
+export const SEEK_HUNG_MS = 10_000;
 const PAUSED_GAP_S = 0.25;
 const IN_STEP_S = 0.15;
 const MAX_NUDGE = 0.08;
 const MAX_LEAD_S = 4;
+
+export const seekHung = (seekingSince, now) => seekingSince != null && now - seekingSince >= SEEK_HUNG_MS;
 
 /**
  * @returns {{seekTo: number|null, rate: number}} where to jump (if anywhere) and the playback rate.

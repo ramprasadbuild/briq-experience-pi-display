@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { filmSync } from '../filmSync.js';
+import { filmSync, seekHung } from '../filmSync.js';
+import { hostBridge, toHost } from '../host.js';
 import { heroImage, originalUrl } from '../project.js';
 import { ChapterHead, Empty } from '../ui/Chrome.jsx';
 import Icon from '../ui/Icon.jsx';
@@ -45,11 +46,22 @@ export default function Walkthrough({ data, s, meta, status }) {
   const [st, setSt] = useState({ t: 0, d: 0, ready: false, error: false });
   // When the last seek began, and how long a seek takes on this box (measured).
   const seekInfo = useRef({ at: 0, cost: 0.5 });
+  // When the current seek began, and when a hung one was last reported.
+  const hang = useRef({ since: null, reportedAt: 0 });
 
   const apply = () => {
     const v = video.current;
     const cur = sRef.current;
     if (!v) return;
+    if (v.seeking) {
+      const now = Date.now();
+      hang.current.since ??= now;
+      if (seekHung(hang.current.since, now) && now - hang.current.reportedAt >= 15_000) {
+        hang.current.reportedAt = now;
+        // Only ending the app clears a hung decoder; the tablet then replays where the film should be.
+        if (hostBridge) toHost({ t: 'player_stuck' }); else location.reload();
+      }
+    } else hang.current.since = null;
     const baseRate = Number(cur.rate) || 1;
     if (v.muted !== !!cur.muted && !v.dataset.forcedMute) v.muted = !!cur.muted;
     if (v.readyState >= 1) {

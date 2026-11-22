@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { filmSync, SEEK_COOLDOWN_MS } from '../tv/src/filmSync.js';
+import { filmSync, SEEK_COOLDOWN_MS, SEEK_HUNG_MS, seekHung } from '../tv/src/filmSync.js';
+
+test('a seek counts as hung only after the full wait', () => {
+  assert.equal(seekHung(null, 50_000), false);
+  assert.equal(seekHung(1000, 1000 + SEEK_HUNG_MS - 1), false);
+  assert.equal(seekHung(1000, 1000 + SEEK_HUNG_MS), true);
+});
 
 const base = { current: 10, want: 10, playing: true, seeking: false, rate: 1, now: 100_000, lastSeekAt: 0, seekCostS: 1 };
 
