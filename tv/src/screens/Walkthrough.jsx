@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { filmSync } from '../filmSync.js';
 import { heroImage, originalUrl } from '../project.js';
 import { ChapterHead, Empty } from '../ui/Chrome.jsx';
 import Icon from '../ui/Icon.jsx';
@@ -7,10 +8,9 @@ import './Walkthrough.css';
 /**
  * Chapter 05 · Walkthrough — the film from local content, synced to `walkthrough`
  * {playing, time, rate, muted, at}. The expected position is time + elapsed since `at` (the
- * sender's clock; our receive time if the clocks disagree by more than 5 s). We seek only when
- * drift exceeds 0.5 s, so normal playback is never interrupted.
+ * sender's clock; our receive time if the clocks disagree by more than 5 s). filmSync.js decides
+ * how to stay on it without interrupting playback.
  */
-const DRIFT_S = 0.5;
 
 /** YouTube / Vimeo links become an autoplaying, muted, chromeless embed; anything else is a file. */
 const embedUrl = (url) => {
@@ -43,18 +43,27 @@ export default function Walkthrough({ data, s, meta, status }) {
   const sRef = useRef(s);
   sRef.current = s;
   const [st, setSt] = useState({ t: 0, d: 0, ready: false, error: false });
+  // When the last seek began, and how long a seek takes on this box (measured).
+  const seekInfo = useRef({ at: 0, cost: 0.5 });
 
   const apply = () => {
     const v = video.current;
     const cur = sRef.current;
     if (!v) return;
-    const rate = Number(cur.rate) || 1;
-    if (v.playbackRate !== rate) v.playbackRate = rate;
+    const baseRate = Number(cur.rate) || 1;
     if (v.muted !== !!cur.muted && !v.dataset.forcedMute) v.muted = !!cur.muted;
-    const want = expectedTime(cur);
-    if (Number.isFinite(want) && v.readyState >= 1 && Math.abs(v.currentTime - want) > DRIFT_S) {
-      v.currentTime = Math.min(want, Number.isFinite(v.duration) ? Math.max(0, v.duration - 0.05) : want);
-    }
+    if (v.readyState >= 1) {
+      const now = Date.now();
+      const plan = filmSync({
+        current: v.currentTime, want: expectedTime(cur), playing: !!cur.playing, seeking: v.seeking,
+        rate: baseRate, now, lastSeekAt: seekInfo.current.at, seekCostS: seekInfo.current.cost,
+      });
+      if (Math.abs(v.playbackRate - plan.rate) > 0.001) v.playbackRate = plan.rate;
+      if (plan.seekTo != null) {
+        seekInfo.current.at = now;
+        v.currentTime = Math.min(plan.seekTo, Number.isFinite(v.duration) ? Math.max(0, v.duration - 0.05) : plan.seekTo);
+      }
+    } else if (v.playbackRate !== baseRate) v.playbackRate = baseRate;
     if (cur.playing && v.paused && !v.ended) {
       v.play().catch(() => {
         // Autoplay with sound refused (only outside the kiosk flags): play muted rather than not at all.
@@ -69,7 +78,7 @@ export default function Walkthrough({ data, s, meta, status }) {
 
   useEffect(apply, [s]);
   useEffect(() => {
-    const id = setInterval(apply, 2000); // re-check drift during long stretches without updates
+    const id = setInterval(apply, 1000); // re-check drift during long stretches without updates
     return () => clearInterval(id);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -90,7 +99,12 @@ export default function Walkthrough({ data, s, meta, status }) {
   const progress = st.d > 0 ? Math.min(1, st.t / st.d) : 0;
   const onState = () => {
     const v = video.current;
-    if (v) setSt({ t: v.currentTime, d: Number.isFinite(v.duration) ? v.duration : 0, ready: v.readyState >= 2, error: false });
+    // Once the film has shown a frame, a short wait during a seek keeps that frame on screen.
+    if (v) setSt((x) => ({ t: v.currentTime, d: Number.isFinite(v.duration) ? v.duration : 0, ready: x.ready || v.readyState >= 2, error: false }));
+  };
+  const onSeeked = () => {
+    if (seekInfo.current.at) seekInfo.current.cost = Math.min(4, (Date.now() - seekInfo.current.at) / 1000);
+    onState();
   };
 
   return (
@@ -105,7 +119,7 @@ export default function Walkthrough({ data, s, meta, status }) {
         onLoadedMetadata={() => { onState(); apply(); }}
         onCanPlay={onState}
         onTimeUpdate={onState}
-        onSeeked={onState}
+        onSeeked={onSeeked}
         onWaiting={onState}
         onError={() => setSt((x) => ({ ...x, error: true }))}
       />
