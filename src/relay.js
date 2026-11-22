@@ -104,6 +104,7 @@ export class LocalRelay {
     }
     this.cloudMuted = false;
     if (state == null || typeof state !== 'object') return;
+    if (source !== 'box') this.lastSource = source;
     if (typeof state.cmd === 'string') {
       this.lastCommand = state;
       // A new present/idle invalidates the previous project's kiosk state.
@@ -125,6 +126,7 @@ export class LocalRelay {
   /** Tells presenters whether a TV is actually watching (the tablet shows "TV connected"). */
   #presence() {
     sendToAll(this.presenters, { t: 'presence', presenter: this.presenters.size > 0, viewers: this.viewers.size });
+    this.onPresence?.();
   }
 
   /** Relay key rotated/cleared (claim, unpair): drop presenters holding the old key. */
@@ -133,7 +135,7 @@ export class LocalRelay {
   }
 
   stats() {
-    return { presenters: this.presenters.size, viewers: this.viewers.size };
+    return { presenters: this.presenters.size, viewers: this.viewers.size, source: this.lastSource ?? null };
   }
 
   close() {

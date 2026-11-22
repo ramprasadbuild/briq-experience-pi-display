@@ -24,6 +24,9 @@
 .idle-qr { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 1.6rem; border-radius: 1.6rem; background: #f3eee4; box-shadow: 0 2rem 6rem rgba(0, 0, 0, 0.5); }
 .idle-qr img { width: 24rem; height: 24rem; image-rendering: pixelated; }
 .idle-qr-caption { max-width: 24rem; color: var(--onGold); font-family: var(--display); font-size: 1.5rem; letter-spacing: 0.14em; text-align: center; text-transform: uppercase; }
+.signage-qr { position: absolute; right: 3rem; bottom: 3rem; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 0.6rem; padding: 1rem; border-radius: 1.2rem; background: #f3eee4; box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.5); }
+.signage-qr img { width: 13rem; height: 13rem; image-rendering: pixelated; }
+.signage-qr span { color: var(--onGold); font-family: var(--display); font-size: 1.1rem; letter-spacing: 0.1em; text-transform: uppercase; }
 
 .idle-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 3rem; padding-top: 1.8rem; border-top: 1px solid var(--line); }
 .idle-state { display: flex; align-items: center; gap: 1.6rem; padding: 1.4rem 2rem; border-radius: 1.2rem; background: var(--glass2); border: 1px solid var(--line); max-width: 70rem; }

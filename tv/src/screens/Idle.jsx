@@ -47,7 +47,7 @@ export default function Idle({ status, connected }) {
               <h1 className="idle-name">{status.name || 'Showroom TV'}</h1>
               <p className="idle-sub">
                 {projects.length
-                  ? 'Ready to present. Open a project on the tablet and tap Present.'
+                  ? 'Ready to present. Scan the code from Devices on a new tablet, then open a project and tap Present.'
                   : 'Paired. Content will appear here once a project is assigned and downloaded.'}
               </p>
             </>
@@ -71,10 +71,10 @@ export default function Idle({ status, connected }) {
           )}
         </section>
 
-        {!status.claimed && status.qr_data_uri ? (
+        {status.qr_data_uri ? (
           <section className="idle-qr">
-            <img src={status.qr_data_uri} alt="Pairing QR" />
-            {orgName ? <div className="idle-qr-caption">{orgName}</div> : null}
+            <img src={status.qr_data_uri} alt={status.claimed ? 'Connect a tablet' : 'Pairing QR'} />
+            {status.claimed ? <div className="idle-qr-caption">Scan to connect a tablet</div> : orgName ? <div className="idle-qr-caption">{orgName}</div> : null}
           </section>
         ) : null}
       </main>

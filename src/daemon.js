@@ -43,12 +43,16 @@ async function main() {
     heartbeatMs: HEARTBEAT_INTERVAL_MS, manifestPollMs: MANIFEST_POLL_MS,
   });
 
-  // QR for the idle screen, regenerated only when the code changes. Same {deviceId, pairingCode}
-  // JSON the controller's scanner already parses (app/devices/scan.tsx).
+  // QR for the idle screen, regenerated only when it changes, read by the controller's scanner
+  // (app/devices/scan.tsx). Unpaired: {deviceId, pairingCode}. Paired: {deviceId, connect}, which
+  // holds no secret; the tablet's own sign-in decides whether it may use this TV.
   let qr = { key: null, dataUri: null };
-  const qrFor = async (deviceId, code) => {
-    const key = `${deviceId}:${code}`;
-    if (qr.key !== key) qr = { key, dataUri: code ? await QRCode.toDataURL(JSON.stringify({ deviceId, pairingCode: code }), { margin: 1, width: 480 }) : null };
+  const qrFor = async (deviceId, code, claimed) => {
+    const key = `${deviceId}:${code}:${claimed}`;
+    if (qr.key !== key) {
+      const body = deviceId == null ? null : code ? { deviceId, pairingCode: code } : claimed ? { deviceId, connect: true } : null;
+      qr = { key, dataUri: body ? await QRCode.toDataURL(JSON.stringify(body), { margin: 1, width: 480 }) : null };
+    }
     return qr.dataUri;
   };
 
@@ -62,10 +66,11 @@ async function main() {
     statusTimer = setTimeout(async () => {
       statusTimer = null;
       const s = device.status();
-      statusCache = { ...s, qr_data_uri: await qrFor(s.device_id, s.pairing_code).catch(() => null), mapbox_token: MAPBOX_TOKEN || null, relay: relay.stats() };
+      statusCache = { ...s, qr_data_uri: await qrFor(s.device_id, s.pairing_code, s.claimed).catch(() => null), mapbox_token: MAPBOX_TOKEN || null, relay: relay.stats() };
       server.broadcast({ t: 'status', status: statusCache });
     }, 250);
   };
+  relay.onPresence = pushStatus;
   device.on('status', pushStatus);
   sync.on('state', pushStatus);
   sync.on('switched', (info) => server.broadcast({ t: 'content', ...info }));

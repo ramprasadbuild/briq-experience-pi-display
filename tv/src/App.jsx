@@ -17,6 +17,7 @@ import Renders from './screens/Renders.jsx';
 import Signage from './screens/Signage.jsx';
 import VR from './screens/VR.jsx';
 import Walkthrough from './screens/Walkthrough.jsx';
+import { TABLET_GONE_MS, tabletMissing } from './tabletLink.js';
 import { Empty, Loading } from './ui/Chrome.jsx';
 
 const SCREENS = { home: Home, renders: Renders, inventory: Inventory, brochure: Brochure, vr: VR, walkthrough: Walkthrough, location: Location, masterplan: MasterPlan };
@@ -59,12 +60,26 @@ export default function App() {
 
   // The idle loop: a paired TV with screen content plays it whenever nothing is presented. An
   // unpaired TV keeps showing its pairing code.
-  const idleLong = useIdleFor(view.mode !== 'present', IDLE_LOOP_AFTER_MS);
+  // The tablet left: show the QR so another one can connect. The view is kept, so if the same
+  // tablet comes back its replayed state puts the presentation back where it was.
+  const tabletGone = useIdleFor(view.mode === 'present' && tabletMissing(status), TABLET_GONE_MS);
+  const presenting = view.mode === 'present' && !tabletGone;
+  const idleLong = useIdleFor(!presenting, IDLE_LOOP_AFTER_MS);
 
   let body;
-  if (view.mode !== 'present') {
+  if (!presenting) {
     body = idleLong && status?.claimed && signage.items.length
-      ? <Signage signage={signage} />
+      ? (
+        <>
+          <Signage signage={signage} />
+          {status.qr_data_uri ? (
+            <div className="signage-qr">
+              <img src={status.qr_data_uri} alt="Connect a tablet" />
+              <span>Scan to connect</span>
+            </div>
+          ) : null}
+        </>
+      )
       : <Idle status={status} connected={connected} />;
   } else if (project.state === 'ready') {
     body = <Kiosk data={project.data} kiosk={view.kiosk} status={status} />;
