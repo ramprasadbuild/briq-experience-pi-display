@@ -40,7 +40,6 @@ export default function Brochure({ data, s, meta }) {
   return (
     <div className="br">
       <div className="br-body">
-        {doc ? <Rail doc={doc} page={page} /> : null}
         <div className="br-view">{doc ? <PageCanvas doc={doc} page={page} zoom={zoom} /> : null}</div>
       </div>
       <ChapterHead data={data} meta={meta} />
@@ -94,44 +93,4 @@ function PageCanvas({ doc, page, zoom }) {
   }, [doc, page, zoom, size]);
 
   return <div className="br-page" ref={wrap}><div className="br-holder" ref={holder} /></div>;
-}
-
-/** Page thumbnails, rendered one after another; the current one is highlighted and kept in view. */
-function Rail({ doc, page }) {
-  const [thumbs, setThumbs] = useState([]);
-  const rail = useRef(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const count = Math.min(doc.numPages, 120);
-      for (let i = 1; i <= count && !cancelled; i++) {
-        const p = await doc.getPage(i);
-        const base = p.getViewport({ scale: 1 });
-        const vp = p.getViewport({ scale: 220 / base.width });
-        const c = document.createElement('canvas');
-        c.width = Math.floor(vp.width);
-        c.height = Math.floor(vp.height);
-        await p.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
-        const src = c.toDataURL('image/jpeg', 0.8);
-        if (!cancelled) setThumbs((t) => [...t, src]);
-      }
-    })().catch(() => {});
-    return () => { cancelled = true; };
-  }, [doc]);
-
-  useEffect(() => {
-    rail.current?.querySelector('.br-thumb.on')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }, [page, thumbs.length]);
-
-  return (
-    <div className="br-rail" ref={rail}>
-      {thumbs.map((src, i) => (
-        <div key={i} className={`br-thumb ${i + 1 === page ? 'on' : ''}`}>
-          <img src={src} alt="" />
-          <div className="br-thumb-n">{i + 1}</div>
-        </div>
-      ))}
-    </div>
-  );
 }
