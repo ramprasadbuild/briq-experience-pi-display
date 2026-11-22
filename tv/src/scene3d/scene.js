@@ -631,7 +631,21 @@ export function createScene(container, opts = {}) {
   let dragging = false; let hoverId = null; let lastCamSent = 0;
   const reportCam = (force) => { const now = performance.now(); if (!force && now - lastCamSent < 60) return; lastCamSent = now; emit({ t: 'cam', yaw: +wrapPi(cam.yaw + pendYaw).toFixed(4), pitch: +clampPitch(goal.pitch + pendPitch).toFixed(4), zoom: +goal.zoom.toFixed(3), tod: +todGoal.toFixed(4), season, date, sun: sunOpen, avail }); };
   const ray = new THREE.Raycaster(); const ndc = new THREE.Vector2();
+  /** The tower whose name pin is under the finger; the closest one when two pins overlap. */
+  function pinAt(x, y) {
+    let best = null; let bestDist = Infinity;
+    for (const t of towers) {
+      if (t.pin.style.opacity !== '1') continue;
+      const r = t.pin.getBoundingClientRect();
+      if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
+      const d = Math.hypot(x - (r.left + r.right) / 2, y - (r.top + r.bottom) / 2);
+      if (d < bestDist) { best = t; bestDist = d; }
+    }
+    return best;
+  }
   function pick(x, y) {
+    // A name pin floats over whatever stands behind it, so it must win over the 3D hit test.
+    if (st.level === 'aerial') { const named = pinAt(x, y); if (named) return { tower: named.tower }; }
     const rect = renderer.domElement.getBoundingClientRect();
     ndc.set(((x - rect.left) / rect.width) * 2 - 1, -((y - rect.top) / rect.height) * 2 + 1);
     camera.updateMatrixWorld(); ray.setFromCamera(ndc, camera);
