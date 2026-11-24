@@ -25,8 +25,28 @@ export function withUnitStatuses(data, live = null) {
   return { ...data, towers, availability: { ...data.availability, available: all.filter((u) => u.status === 'available').length } };
 }
 
-/** Legend order: the usual three always, Booked and Blocked only when a unit has them. */
-export function legendStatuses(units) {
-  const present = new Set((units ?? []).map((u) => normalizeUnitStatus(u.status)));
-  return UNIT_STATUSES.filter((st) => ALWAYS_IN_LEGEND.includes(st) || present.has(st));
+/** Shown to buyers instead of Sold and Booked when the builder hides Sold homes. */
+export const UNAVAILABLE = 'unavailable';
+const HIDDEN_WHEN_SOLD_HIDDEN = ['sold', 'booked'];
+
+/**
+ * The project's units as buyers may see them: with `hide_sold` on, a sold or booked home becomes
+ * "unavailable" (neutral colour, no Sold count anywhere).
+ */
+export function forBuyers(data) {
+  if (!data?.hide_sold || !Array.isArray(data.towers)) return data;
+  const towers = data.towers.map((t) => ({
+    ...t,
+    units: (t.units ?? []).map((u) => (HIDDEN_WHEN_SOLD_HIDDEN.includes(u.status) ? { ...u, status: UNAVAILABLE } : u)),
+  }));
+  return { ...data, towers };
+}
+
+/**
+ * Legend order: the usual three always, Booked and Blocked only when a unit has them. With Sold
+ * hidden, neither Sold nor Booked (nor the neutral "unavailable") gets a row or a count.
+ */
+export function legendStatuses(units, { hideSold = false } = {}) {
+  const present = new Set((units ?? []).filter((u) => u.status !== UNAVAILABLE).map((u) => normalizeUnitStatus(u.status)));
+  return UNIT_STATUSES.filter((st) => (ALWAYS_IN_LEGEND.includes(st) || present.has(st)) && !(hideSold && HIDDEN_WHEN_SOLD_HIDDEN.includes(st)));
 }

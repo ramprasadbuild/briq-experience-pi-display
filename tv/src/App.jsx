@@ -60,6 +60,17 @@ export default function App() {
   // Host bridge: the subscriptions above are in place; ask for status and the last command/state.
   useEffect(() => { if (hostBridge) toHost({ t: 'ready' }); }, []);
   const project = useProject(view.mode === 'present' ? view.slug : null, contentTick);
+  // Parse the 3D site model as soon as a presentation starts, so Inventory opens on a drawn scene
+  // (QA NFR-03: first frame within 2 s) instead of downloading and parsing it on open.
+  const presentingSlug = view.mode === 'present' ? view.slug : null;
+  useEffect(() => {
+    if (!presentingSlug) return undefined;
+    const t = setTimeout(() => {
+      Promise.all([import('./scene3d/model.js'), import('./ui/Scene3D.jsx')])
+        .then(([m, ui]) => m.preloadModel(ui.SITE_MODEL)).catch(() => {});
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [presentingSlug]);
 
   // The idle loop: a paired TV with screen content plays it whenever nothing is presented. An
   // unpaired TV keeps showing its pairing code.

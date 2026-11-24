@@ -5,7 +5,7 @@ import { priceRevealed } from '../kioskState.js';
 import { heroImage } from '../project.js';
 import { centroid, floorPlateFor, resolveRenderPack, unitPosition } from '../renderPack.js';
 import { STATUS_LABEL, statusColor, xc } from '../tokens.js';
-import { legendStatuses, withUnitStatuses } from '../unitStatus.js';
+import { forBuyers, legendStatuses, UNAVAILABLE, withUnitStatuses } from '../unitStatus.js';
 import { exploreTab } from '../unitExplore.js';
 import { balconyView } from '../balconyView.js';
 import { Empty, Kicker } from '../ui/Chrome.jsx';
@@ -51,7 +51,8 @@ const metresText = (ft, digits) => `${(ft[0] * 0.3048).toFixed(digits)} × ${(ft
  * level with no unit to show) degrade to the nearest sensible level instead of a blank stage.
  */
 function useInventory(rawData, s) {
-  const data = useMemo(() => withUnitStatuses(rawData, s.live_status ?? null), [rawData, s.live_status]);
+  const data = useMemo(() => forBuyers(withUnitStatuses(rawData, s.live_status ?? null)), [rawData, s.live_status]);
+  const hideSold = !!data.hide_sold;
   const towers = data.towers ?? [];
   const pack = useMemo(() => resolveRenderPack(data), [data]);
   const lookup = useMemo(() => {
@@ -97,7 +98,7 @@ function useInventory(rawData, s) {
 
   return {
     data, s, towers, pack, tower, unit, tip, level, cfg, towerUnits, shown, floorNo, floorUnits, cfgOf, totals,
-    elevation, plate, unitRender, modes, mode, isOn, compare, showDetails, compareInPanel, use3d, statuses, isDimmed,
+    elevation, plate, unitRender, modes, mode, isOn, compare, showDetails, compareInPanel, use3d, statuses, isDimmed, hideSold,
   };
 }
 
@@ -149,7 +150,7 @@ export default function Inventory({ data, s, meta }) {
 
 
 function Inventory3D({ inv, meta }) {
-  const { data, s, towers, tower, level, tip, floorNo, towerUnits, cfg, cfgOf, totals, statuses, compare } = inv;
+  const { data, s, towers, tower, level, tip, floorNo, towerUnits, shown, cfg, cfgOf, totals, statuses, compare, hideSold } = inv;
   const floorUnits = towerUnits.filter((u) => Number(u.floor) === floorNo).sort(byUnitNo);
   const picked = level === 'floor' ? tip : null;
   const panel = level === 'floor' && floorNo != null;
@@ -157,7 +158,9 @@ function Inventory3D({ inv, meta }) {
     level, towerId: tower.id, unitNo: picked?.unit_no ?? (level === 'tower' ? tip?.unit_no ?? null : null), floor: panel ? floorNo : null,
     cfg, statuses, matches: s.match_units ?? null, shiftX: panel ? 0.17 : 0, yaw: s.scene_cam?.yaw, pitch: s.scene_cam?.pitch, zoom: s.scene_cam?.zoom, tod: s.scene_cam?.tod, season: s.scene_cam?.season, date: s.scene_cam?.date, sun: !!s.scene_cam?.sun, avail: !!s.scene_cam?.avail,
   };
-  const counts = legendStatuses(towers.flatMap((t) => t.units ?? [])).map((st) => [st, towerUnits.filter((u) => u.status === st).length]);
+  // Counts follow the tablet's filters (type and the search match), like the dimming on the model.
+  const counts = legendStatuses(towers.flatMap((t) => t.units ?? []), { hideSold }).map((st) => [st, shown.filter((u) => u.status === st).length]);
+  const homes = shown.filter((u) => u.status !== UNAVAILABLE).length;
   const plan = picked ? cfgOf(picked.bhk)?.image : null;
   const planAt = picked ? Math.max(0, floorUnits.slice().sort((a, b) => String(a.unit_no).localeCompare(String(b.unit_no), undefined, { numeric: true })).findIndex((u) => u.unit_no === picked.unit_no)) % 6 : 0;
 
@@ -187,7 +190,7 @@ function Inventory3D({ inv, meta }) {
       ) : (
         <div className="glass-panel inv3d-legend">
           <div className="inv3d-legend-title">{tower.name}</div>
-          <div className="inv3d-legend-sub">{tower.total_floors} floors · {towerUnits.length} homes{cfg ? ` · ${cfg}` : ''}</div>
+          <div className="inv3d-legend-sub">{tower.total_floors} floors · {homes} {homes === 1 ? 'home' : 'homes'}{cfg ? ` · ${cfg}` : ''}</div>
           {counts.map(([st, n]) => (
             <div key={st} className={`inv3d-legend-row ${statuses && !statuses.includes(st) ? 'off' : ''}`}>
               <i style={{ background: statusColor(st) }} />{STATUS_LABEL[st]}<b>{n}</b>

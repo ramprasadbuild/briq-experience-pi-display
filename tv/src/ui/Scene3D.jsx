@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { createScene } from '../scene3d/scene.js';
 
 /**
@@ -6,6 +6,8 @@ import { createScene } from '../scene3d/scene.js';
  * eases towards whatever the tablet sends — level, tower, picked flat, filters and camera angle.
  * The same scene runs on the tablet, where the presenter drags and taps it.
  */
+export const SITE_MODEL = `${import.meta.env.BASE_URL}models/township.glb`;
+
 export default function Scene3D({ towers, state, className }) {
   const box = useRef(null);
   const scene = useRef(null);
@@ -15,13 +17,14 @@ export default function Scene3D({ towers, state, className }) {
   useEffect(() => {
     const sc = createScene(box.current, { interactive: false, maxDpr: 1, hudScale: 1 });
     // The site model shipped with the app (tv/public/models). Without it the scene generates towers from the inventory.
-    sc.setModel(`${import.meta.env.BASE_URL}models/township.glb`);
+    sc.setModel(SITE_MODEL);
     scene.current = sc;
     return () => { scene.current = null; sc.dispose(); };
   }, []);
 
   // Rebuild only when the inventory itself changes (a status flip repaints, a new tower rebuilds).
-  const stamp = JSON.stringify((towers ?? []).map((t) => [t.id, t.total_floors, (t.units ?? []).map((u) => [u.unit_no, u.floor, u.status])]));
+  // Worked out once per inventory, not on every relay frame (about 12 a second while presenting).
+  const stamp = useMemo(() => JSON.stringify((towers ?? []).map((t) => [t.id, t.total_floors, (t.units ?? []).map((u) => [u.unit_no, u.floor, u.status])])), [towers]);
   useEffect(() => {
     scene.current?.setData({ towers });
     scene.current?.setState(latest.current);

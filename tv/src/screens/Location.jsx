@@ -3,6 +3,7 @@ import { haversineKm, kmText } from '../format.js';
 import { decodeLine, filmChapter, filmSubtitle, sourceName } from '../locationFilm.js';
 import { dayRoute } from '../locationDay.js';
 import { mapView } from '../locationView.js';
+import { placePhoto } from '../placePhoto.js';
 import { vcat, xc } from '../tokens.js';
 import { ChapterHead, Empty, Kicker, Pill } from '../ui/Chrome.jsx';
 import './Location.css';
@@ -101,7 +102,7 @@ export default function Location({ data, s, meta, status }) {
       {chapter || full || day ? null : <div className="glass-panel loc-panel">
         <Kicker>The address</Kicker>
         <div className="loc-site">{data.name}</div>
-        {focus?.photo ? <img className="loc-photo" src={focus.photo} alt="" /> : null}
+        {focus && (focus.photo || live) && placePhoto(focus, live ? status.mapbox_token : null) ? <img key={focus.i} className="loc-photo" src={placePhoto(focus, live ? status.mapbox_token : null)} alt="" onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : null}
         <div className="loc-readout">{readout}</div>
         <div className="loc-list">
           {Object.entries(byCat).map(([cat, items]) => (

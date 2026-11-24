@@ -5,10 +5,25 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
+// One download and parse per model for the life of the page: opening Inventory again (or after
+// a preload at boot) gets a clone that shares the parsed geometry, instead of seconds of loading.
+const loaded = new Map();
+
 export function loadModel(url) {
-  const loader = new GLTFLoader();
-  loader.setMeshoptDecoder(MeshoptDecoder);
-  return new Promise((resolve, reject) => loader.load(url, (g) => resolve(g.scene), undefined, reject));
+  let parsed = loaded.get(url);
+  if (!parsed) {
+    const loader = new GLTFLoader();
+    loader.setMeshoptDecoder(MeshoptDecoder);
+    parsed = new Promise((resolve, reject) => loader.load(url, (g) => resolve(g.scene), undefined, reject));
+    loaded.set(url, parsed);
+    parsed.catch(() => loaded.delete(url));
+  }
+  return parsed.then((root) => root.clone(true));
+}
+
+/** Start loading a model in the background (no-op if it is already loading or loaded). */
+export function preloadModel(url) {
+  loadModel(url).catch(() => {});
 }
 
 const natural = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true });

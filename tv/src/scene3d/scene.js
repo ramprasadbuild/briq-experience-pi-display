@@ -20,7 +20,7 @@ const UW = 9.5;          // flat width along the facade
 const DEPTH = 24;        // tower depth (two flats back to back)
 const PODIUM_H = 7;
 
-export const STATUS_COLORS = { available: '#2eb872', hold: '#e9a72b', booked: '#4f83e6', sold: '#d9534f', blocked: '#9a7fd1' };
+export const STATUS_COLORS = { available: '#2eb872', hold: '#e9a72b', booked: '#4f83e6', sold: '#d9534f', blocked: '#9a7fd1', unavailable: '#8b8f94' };
 const GLASS = ['#8eb4d2', '#7fa7c8', '#9bbfda', '#86aecd'];
 const DIM = '#aab3bd';
 const PICKED = '#ffd21f';
@@ -135,11 +135,13 @@ export function towerLayout(tower) {
 export function createScene(container, opts = {}) {
   const interactive = !!opts.interactive;
   const emit = opts.onEvent || (() => {});
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  // A low-end tablet GPU can't hold 30 fps with MSAA, a high pixel ratio and soft shadows on a
+  // 300k-triangle model: the tablet turns them down (antialias, maxDpr, softShadows, shadowSize).
+  const renderer = new THREE.WebGLRenderer({ antialias: opts.antialias !== false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, opts.maxDpr || 1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
-  renderer.shadowMap.enabled = opts.shadows !== false; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.enabled = opts.shadows !== false; renderer.shadowMap.type = opts.softShadows === false ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
   container.appendChild(renderer.domElement);
   Object.assign(renderer.domElement.style, { width: '100%', height: '100%', display: 'block', touchAction: 'none' });
 
@@ -156,7 +158,7 @@ export function createScene(container, opts = {}) {
   const hemi = new THREE.HemisphereLight('#e6f0ff', '#a3ad92', 1.45); scene.add(hemi);
   const fill = new THREE.DirectionalLight('#dfe9ff', 0.7); fill.position.set(-300, 220, -260); scene.add(fill);
   const sun = new THREE.DirectionalLight('#fff3dd', 1.9);
-  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.6;
+  sun.castShadow = true; sun.shadow.mapSize.set(opts.shadowSize || 2048, opts.shadowSize || 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.6;
   scene.add(sun, sun.target);
 
   let world = null;      // everything built from the payload

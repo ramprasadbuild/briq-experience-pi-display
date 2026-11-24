@@ -95,7 +95,9 @@ export default function MapboxMap({ token, site, places, poi, is3d, cam, onFail,
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    markers.current.forEach((m, i) => { m.el.style.opacity = (filmIds ? filmIds.has(places[i]?.id) : !category || places[i]?.category === category) ? '1' : '0'; });
+    // display, not opacity: Mapbox rewrites a marker's opacity itself whenever the camera moves,
+    // which brought every filtered-out pin back as soon as the tablet re-framed the map.
+    markers.current.forEach((m, i) => { m.el.style.display = (filmIds ? filmIds.has(places[i]?.id) : !category || places[i]?.category === category) ? '' : 'none'; });
     const apply = () => map.getSource('film-routes')?.setData({
       type: 'FeatureCollection',
       features: (filmRoutes ?? []).filter((c) => c.length > 1).map((coordinates) => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } })),

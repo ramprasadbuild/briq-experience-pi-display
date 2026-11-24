@@ -22,6 +22,8 @@ export const xc = {
   sold: '#e06868',
   booked: '#4f83e6',
   blocked: '#9a7fd1',
+  // Sold/booked when the builder hides Sold from buyers: a neutral, not a sales colour.
+  unavailable: '#7d7a74',
   live: '#e0574f',
 };
 
@@ -38,7 +40,7 @@ export const VCAT = {
 };
 export const vcat = (c) => VCAT[c ?? ''] ?? VCAT.work;
 
-export const STATUS_LABEL = { available: 'Available', hold: 'Hold', booked: 'Booked', sold: 'Sold', blocked: 'Blocked' };
+export const STATUS_LABEL = { available: 'Available', hold: 'Hold', booked: 'Booked', sold: 'Sold', blocked: 'Blocked', unavailable: 'Not available' };
 export const statusColor = (st) => xc[st] ?? xc.blocked;
 
 /** What the TV shows when it doesn't know whose showroom it is. Never our own name. */
