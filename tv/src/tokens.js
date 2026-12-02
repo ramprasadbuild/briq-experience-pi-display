@@ -35,10 +35,26 @@ export const VCAT = {
   transit: { label: 'Transit', color: '#f0b64a' },
   shopping: { label: 'Shopping', color: '#e29a6e' },
   leisure: { label: 'Leisure', color: '#5fbf84' },
+  dining: { label: 'Cafes & Dining', color: '#f08a4b' },
+  fitness: { label: 'Fitness', color: '#3fb8b0' },
   infrastructure: { label: 'Infrastructure', color: '#4fc3d9' },
   landmark: { label: 'Landmark', color: '#c9a45c' },
 };
 export const vcat = (c) => VCAT[c ?? ''] ?? VCAT.work;
+
+/**
+ * The same categories on the light street map (Neighbourhood Intelligence reference): deeper tones
+ * for pins and the paper panels, and the Feather icon drawn in each pin. Mirrors the tablet's
+ * MAPCAT / VCAT icons (src/ui/xc.ts).
+ */
+export const MAPCAT = {
+  work: { color: '#7a4a3a', icon: 'briefcase' }, education: { color: '#c4861b', icon: 'book-open' },
+  healthcare: { color: '#c8352e', icon: 'heart' }, transit: { color: '#4a5568', icon: 'navigation' },
+  shopping: { color: '#2f4f8f', icon: 'shopping-bag' }, leisure: { color: '#2f6b55', icon: 'smile' },
+  dining: { color: '#a8542a', icon: 'coffee' }, fitness: { color: '#1f7a78', icon: 'activity' },
+  landmark: { color: '#6e2236', icon: 'star' }, infrastructure: { color: '#23818a', icon: 'layers' },
+};
+export const mapcat = (c) => MAPCAT[c ?? ''] ?? MAPCAT.work;
 
 export const STATUS_LABEL = { available: 'Available', hold: 'Hold', booked: 'Booked', sold: 'Sold', blocked: 'Blocked', unavailable: 'Not available' };
 export const statusColor = (st) => xc[st] ?? xc.blocked;
