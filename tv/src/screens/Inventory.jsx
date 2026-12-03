@@ -10,6 +10,7 @@ import { exploreTab } from '../unitExplore.js';
 import { balconyView } from '../balconyView.js';
 import { Empty, Kicker } from '../ui/Chrome.jsx';
 import HotspotImage from '../ui/HotspotImage.jsx';
+import Orbit from '../ui/Orbit.jsx';
 import Icon from '../ui/Icon.jsx';
 import Model3D from '../ui/Model3D.jsx';
 import Scene3D from '../ui/Scene3D.jsx';
@@ -95,10 +96,22 @@ function useInventory(rawData, s) {
   // The builder's own traced renders win; everything else is shown on the live 3D model.
   const use3d = !data.render_pack?.aerial && level !== 'unit';
   const statuses = Array.isArray(s.status_filter) && s.status_filter.length ? s.status_filter : null;
+  // The 360° aerial (render pack orbit), with each inventory tower's traced outline keys.
+  const o = pack?.aerial?.orbit;
+  const orbit = o?.frames?.length ? {
+    frames: o.frames,
+    sharp: Array.isArray(o.sharp) && o.sharp.length === o.frames.length ? o.sharp : null,
+    size: pack.aerial.size,
+    start: Number.isInteger(o.start) ? o.start : 0,
+    towers: (pack.aerial.towers ?? []).flatMap((shape) => {
+      const t = towers.find((x) => sameId(x.id, shape.tower_id));
+      return t ? [{ id: t.id, name: t.name, sub: `${t.available} of ${t.total} available`, color: xc.available, keys: shape.keys ?? [] }] : [];
+    }),
+  } : null;
 
   return {
     data, s, towers, pack, tower, unit, tip, level, cfg, towerUnits, shown, floorNo, floorUnits, cfgOf, totals,
-    elevation, plate, unitRender, modes, mode, isOn, compare, showDetails, compareInPanel, use3d, statuses, isDimmed, hideSold,
+    elevation, plate, unitRender, modes, mode, isOn, compare, showDetails, compareInPanel, use3d, statuses, isDimmed, hideSold, orbit,
   };
 }
 
@@ -111,6 +124,19 @@ export default function Inventory({ data, s, meta }) {
 
   if (inv.use3d) return <Inventory3D inv={inv} meta={meta} />;
 
+  // 360° aerial: the turn behind the aerial and the tower level; the tapped tower stays zoomed in
+  // as the tower level's backdrop, its floors beside it.
+  const orbitOn = !!inv.orbit && (level === 'aerial' || level === 'tower');
+  const orbitStage = orbitOn ? (
+    <Orbit
+      data={inv.orbit}
+      frame={inv.s.orbit_frame ?? inv.orbit.start}
+      focus={inv.s.orbit_focus ?? null}
+      area={level === 'tower' ? { x: 0.03, y: 0.12, w: 0.5, h: 0.8 } : { x: 0.02, y: 0.1, w: 0.96, h: 0.84 }}
+      labels={level === 'aerial'}
+    />
+  ) : null;
+
   const main = level === 'aerial' ? <AerialView inv={inv} />
     : level === 'tower' ? <TowerView inv={inv} />
       : level === 'floor' ? <FloorView inv={inv} />
@@ -118,8 +144,9 @@ export default function Inventory({ data, s, meta }) {
 
   return (
     <div className="inv">
+      {orbitStage}
       {/* A tower's elevation render fills the whole screen; the other levels keep their margins for the strips and panels beside the image. */}
-      {level === 'aerial' ? main : <div className={`inv-stage${level === 'tower' && inv.elevation ? ' full' : ''}`}>{main}</div>}
+      {level === 'aerial' ? main : <div className={`inv-stage${level === 'tower' && inv.elevation && !orbitOn ? ' full' : ''}${level === 'tower' && orbitOn ? ' orbit-side' : ''}`}>{main}</div>}
 
       <div className="inv-crumbs">
         {data.org?.logo_url ? <img className="inv-logo" src={data.org.logo_url} alt="" /> : null}
@@ -371,6 +398,10 @@ function AerialView({ inv }) {
     </div>
   );
 
+  if (inv.orbit) {
+    // The 360° turn is drawn behind (Inventory); only the project card sits over it.
+    return <div className="inv-aerial"><div className="inv-aerial-card">{projectCard}</div></div>;
+  }
   if (!pack?.aerial) {
     return (
       <div className="inv-aerial">
@@ -405,7 +436,7 @@ function AerialView({ inv }) {
 function TowerView({ inv }) {
   const { elevation, shown, isOn, floorNo, cfg } = inv;
   const floorsDesc = useFloors(shown);
-  if (elevation) {
+  if (elevation && !inv.orbit) {
     return (
       <HotspotImage
         className="inv-fill"
