@@ -382,6 +382,8 @@ function CompareTable({ inv, className }) {
 
 function AerialView({ inv }) {
   const { data, s, towers, pack, totals } = inv;
+  // On the 360° turn the highlighted tower is the one zoomed into (none when zoomed out).
+  const onTower = inv.orbit ? s.orbit_focus : s.tower_id;
   const projectCard = (
     <div className="glass-panel inv-project">
       <div className="inv-project-name">{data.location ?? data.address ?? data.name}</div>
@@ -390,7 +392,7 @@ function AerialView({ inv }) {
       </div>
       <div className="inv-tower-chips">
         {towers.map((t) => (
-          <div key={String(t.id)} className={`inv-tower-chip ${sameId(t.id, s.tower_id) ? 'on' : ''}`}>
+          <div key={String(t.id)} className={`inv-tower-chip ${onTower != null && sameId(t.id, onTower) ? 'on' : ''}`}>
             {t.name}<span>{t.available}/{t.total}</span>
           </div>
         ))}
