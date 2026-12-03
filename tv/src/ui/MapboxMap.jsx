@@ -50,18 +50,14 @@ const toRad = (d) => (d * Math.PI) / 180;
 const distKm = (a, b) => { const s = Math.sin(toRad(b.lat - a.lat) / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(toRad(b.lng - a.lng) / 2) ** 2; return 2 * 6371 * Math.asin(Math.sqrt(s)); };
 
 /**
- * The reference's look: Mapbox Standard in daylight, recoloured warm through its config (beige
- * land, olive greens, muted water, brown highways), plus railways in violet under the labels.
+ * The reference's own map canvas: its public Mapbox Studio style (Standard with a warm custom
+ * theme, Manrope labels, major roads in brown, POI labels off — our pins carry the places).
+ * Standard's 3D buildings stay off until the 3D view asks for them, for smoother panning.
  */
 /* Same as the tablet's (src/ui/InteractiveMap.tsx) — keep the two in step. */
-const BASEMAP = { lightPreset: 'day', theme: 'default', show3dObjects: false, showPointOfInterestLabels: true, densityPointOfInterestLabels: 2, showTransitLabels: false, showRoadLabels: true, colorLand: 'hsl(38, 28%, 88%)', colorGreenspace: 'hsl(85, 32%, 76%)', colorWater: 'hsl(204, 42%, 77%)', colorMotorways: 'hsl(27, 34%, 64%)', colorTrunks: 'hsl(32, 34%, 72%)', colorRoads: 'hsl(40, 30%, 97%)', colorCommercial: 'hsl(32, 38%, 90%)', colorEducation: 'hsl(38, 40%, 86%)', colorMedical: 'hsl(8, 34%, 90%)', colorIndustrial: 'hsl(35, 12%, 86%)', colorBuildings: 'hsl(36, 24%, 84%)', colorAdminBoundaries: 'hsl(30, 14%, 68%)', colorPlaceLabels: 'hsl(30, 12%, 22%)' };
-function addRail(map) {
-  if (map.getLayer('rail')) return;
-  if (!map.getSource('rail-src')) map.addSource('rail-src', { type: 'vector', url: 'mapbox://mapbox.mapbox-streets-v8' });
-  map.addLayer({ id: 'rail', type: 'line', source: 'rail-src', 'source-layer': 'road', slot: 'middle',
-    filter: ['match', ['get', 'class'], ['major_rail', 'minor_rail'], true, false],
-    layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': '#b23bc4', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.2, 14, 2.6, 17, 4], 'line-opacity': 0.85 } });
+const REF_STYLE = 'mapbox://styles/prai3760/cmq51gz3w000801slftux9hxf';
+function baseConfig(map, is3d) {
+  try { map.setConfigProperty('basemap', 'show3dObjects', !!is3d); } catch (e) { /* not loaded */ }
 }
 
 
@@ -83,7 +79,7 @@ export default function MapboxMap({ token, site, places, poi, is3d, cam, onFail,
     const center = site ? [site.lng, site.lat] : [places[0].lng, places[0].lat];
     let map;
     try {
-      map = new mapboxgl.Map({ container: el.current, style: 'mapbox://styles/mapbox/standard', config: { basemap: BASEMAP }, center, zoom: 13.5, interactive: false, attributionControl: false, fadeDuration: 0, antialias: false, renderWorldCopies: false });
+      map = new mapboxgl.Map({ container: el.current, style: REF_STYLE, center, zoom: 13.5, interactive: false, attributionControl: false, fadeDuration: 0, antialias: false, renderWorldCopies: false });
     } catch (e) {
       fail(String(e?.message ?? e));
       return undefined;
@@ -107,7 +103,7 @@ export default function MapboxMap({ token, site, places, poi, is3d, cam, onFail,
 
     map.on('load', () => {
       clearTimeout(timer);
-      addRail(map);
+      baseConfig(map, false);
       map.addSource('ring', { type: 'geojson', data: EMPTY });
       map.addLayer({ id: 'ring-fill', type: 'fill', source: 'ring', slot: 'middle', paint: { 'fill-color': '#fdf1e2', 'fill-opacity': 0.7 } });
       map.addLayer({ id: 'ring-line', type: 'line', source: 'ring', paint: { 'line-color': '#b08a3e', 'line-width': 2 } });
@@ -136,7 +132,7 @@ export default function MapboxMap({ token, site, places, poi, is3d, cam, onFail,
       map.addSource('places', { type: 'geojson', data: EMPTY });
       const layout = {
         'icon-image': ['get', 'img'], 'icon-anchor': 'bottom', 'icon-allow-overlap': true, 'icon-ignore-placement': true,
-        'text-field': ['get', 'eta'], 'text-font': ['DIN Pro Bold', 'Arial Unicode MS Bold'], 'text-size': 13, 'text-anchor': 'top', 'text-offset': [0, 0.3], 'text-optional': true,
+        'text-field': ['get', 'eta'], 'text-font': ['Manrope Bold', 'Arial Unicode MS Bold'], 'text-size': 13, 'text-anchor': 'top', 'text-offset': [0, 0.3], 'text-optional': true,
       };
       map.addLayer({ id: 'places', type: 'symbol', source: 'places', layout: { ...layout, 'icon-size': 1.15 }, paint: { 'text-color': INK, 'text-halo-color': '#fff', 'text-halo-width': 1.8 } });
       map.addLayer({ id: 'places-on', type: 'symbol', source: 'places', filter: ['in', ['get', 'i'], ['literal', []]], layout: { ...layout, 'icon-size': 1.5, 'text-field': '' } });
@@ -252,7 +248,7 @@ export default function MapboxMap({ token, site, places, poi, is3d, cam, onFail,
   }, [routeKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    whenLoaded((map) => { try { map.setConfigProperty('basemap', 'show3dObjects', !!is3d); } catch (e) { /* not loaded */ } });
+    whenLoaded((map) => { baseConfig(map, is3d); });
   }, [is3d]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <div ref={el} className="loc-mapbox" />;
