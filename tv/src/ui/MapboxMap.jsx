@@ -50,39 +50,18 @@ const toRad = (d) => (d * Math.PI) / 180;
 const distKm = (a, b) => { const s = Math.sin(toRad(b.lat - a.lat) / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(toRad(b.lng - a.lng) / 2) ** 2; return 2 * 6371 * Math.asin(Math.sqrt(s)); };
 
 /**
- * The reference's warm look on the light streets style (fast on the tablet, unlike Standard):
- * beige land, olive greens, muted water, brown highways, white streets, violet rail, few POIs.
+ * The reference's look: Mapbox Standard in daylight, recoloured warm through its config (beige
+ * land, olive greens, muted water, brown highways), plus railways in violet under the labels.
  */
 /* Same as the tablet's (src/ui/InteractiveMap.tsx) — keep the two in step. */
-function warmStreets(map) {
-  var W = { land: '#ece4d5', green: '#cddbb0', wood: '#c3d4a3', water: '#a9c7d8', building: '#e0d5c4',
-    motorway: '#c39a72', trunk: '#d5b48c', primary: '#efe2cb', street: '#fbf8f1', rail: '#b23bc4', label: '#3b3329' };
-  var set = function (id, prop, v) { try { map.setPaintProperty(id, prop, v); } catch (e) { /* not in this style */ } };
-  (map.getStyle().layers || []).forEach(function (l) {
-    var id = l.id;
-    if (l.type === 'background') set(id, 'background-color', W.land);
-    else if (id === 'land' || id === 'landcover' || id === 'hillshade') { if (l.type === 'fill') set(id, 'fill-color', id === 'landcover' ? W.wood : W.land); if (l.type === 'background') set(id, 'background-color', W.land); }
-    else if (/national-park|landuse|pitch|park/.test(id) && l.type === 'fill') set(id, 'fill-color', ['match', ['get', 'class'], ['park', 'grass', 'pitch', 'cemetery', 'national_park', 'wood', 'scrub', 'agriculture'], W.green, ['hospital', 'school', 'commercial_area', 'industrial'], '#e6dccb', W.land]);
-    else if (/^water/.test(id) && l.type === 'fill') set(id, 'fill-color', W.water);
-    else if (/^waterway/.test(id) && l.type === 'line') set(id, 'line-color', W.water);
-    else if (/^building/.test(id) && l.type === 'fill') set(id, 'fill-color', W.building);
-    else if (l.type === 'line' && /^(road|bridge|tunnel)-/.test(id) && !/label|shield|rail|path|steps|pedestrian|case|casing|oneway/.test(id)) {
-      set(id, 'line-color', /motorway/.test(id) ? W.motorway : /trunk/.test(id) ? W.trunk : /primary/.test(id) ? W.primary : W.street);
-    }
-    else if (l.type === 'line' && /rail/.test(id) && !/label/.test(id)) { try { map.setLayoutProperty(id, 'visibility', 'none'); } catch (e) { /* ignore */ } }
-    else if (l.type === 'symbol' && /poi-label/.test(id)) {
-      // Only the bigger landmarks, like the reference; our own pins carry the rest.
-      try { map.setFilter(id, ['all', ['<=', ['get', 'filterrank'], 1], ['match', ['get', 'class'], ['park_like', 'education', 'medical', 'landmark', 'historic', 'religion', 'sport_and_leisure', 'arts_and_entertainment'], true, false]]); } catch (e) { /* ignore */ }
-    }
-    else if (l.type === 'symbol' && /transit-label|airport-label/.test(id) === false && /settlement|place|road-label|natural/.test(id)) set(id, 'text-color', W.label);
-  });
-  if (!map.getLayer('rail')) {
-    map.addLayer({ id: 'rail', type: 'line', source: 'composite', 'source-layer': 'road',
-      filter: ['match', ['get', 'class'], ['major_rail', 'minor_rail'], true, false],
-      layout: { 'line-join': 'round', 'line-cap': 'round' },
-      paint: { 'line-color': W.rail, 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.2, 14, 2.6, 17, 4], 'line-opacity': 0.85 } },
-      (map.getStyle().layers.find(function (x) { return x.type === 'symbol'; }) || {}).id);
-  }
+const BASEMAP = { lightPreset: 'day', theme: 'default', show3dObjects: false, showPointOfInterestLabels: true, densityPointOfInterestLabels: 2, showTransitLabels: false, showRoadLabels: true, colorLand: 'hsl(38, 28%, 88%)', colorGreenspace: 'hsl(85, 32%, 76%)', colorWater: 'hsl(204, 42%, 77%)', colorMotorways: 'hsl(27, 34%, 64%)', colorTrunks: 'hsl(32, 34%, 72%)', colorRoads: 'hsl(40, 30%, 97%)', colorCommercial: 'hsl(32, 38%, 90%)', colorEducation: 'hsl(38, 40%, 86%)', colorMedical: 'hsl(8, 34%, 90%)', colorIndustrial: 'hsl(35, 12%, 86%)', colorBuildings: 'hsl(36, 24%, 84%)', colorAdminBoundaries: 'hsl(30, 14%, 68%)', colorPlaceLabels: 'hsl(30, 12%, 22%)' };
+function addRail(map) {
+  if (map.getLayer('rail')) return;
+  if (!map.getSource('rail-src')) map.addSource('rail-src', { type: 'vector', url: 'mapbox://mapbox.mapbox-streets-v8' });
+  map.addLayer({ id: 'rail', type: 'line', source: 'rail-src', 'source-layer': 'road', slot: 'middle',
+    filter: ['match', ['get', 'class'], ['major_rail', 'minor_rail'], true, false],
+    layout: { 'line-join': 'round', 'line-cap': 'round' },
+    paint: { 'line-color': '#b23bc4', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.2, 14, 2.6, 17, 4], 'line-opacity': 0.85 } });
 }
 
 
@@ -104,7 +83,7 @@ export default function MapboxMap({ token, site, places, poi, is3d, cam, onFail,
     const center = site ? [site.lng, site.lat] : [places[0].lng, places[0].lat];
     let map;
     try {
-      map = new mapboxgl.Map({ container: el.current, style: 'mapbox://styles/mapbox/streets-v12', center, zoom: 13.5, interactive: false, attributionControl: false, fadeDuration: 0, antialias: false, renderWorldCopies: false });
+      map = new mapboxgl.Map({ container: el.current, style: 'mapbox://styles/mapbox/standard', config: { basemap: BASEMAP }, center, zoom: 13.5, interactive: false, attributionControl: false, fadeDuration: 0, antialias: false, renderWorldCopies: false });
     } catch (e) {
       fail(String(e?.message ?? e));
       return undefined;
@@ -128,15 +107,9 @@ export default function MapboxMap({ token, site, places, poi, is3d, cam, onFail,
 
     map.on('load', () => {
       clearTimeout(timer);
-      warmStreets(map);
-      const labelLayer = (map.getStyle().layers || []).find((l) => l.type === 'symbol' && l.layout && l.layout['text-field']);
-      map.addLayer({
-        id: '3d-buildings', source: 'composite', 'source-layer': 'building', filter: ['==', 'extrude', 'true'], type: 'fill-extrusion', minzoom: 14,
-        layout: { visibility: 'none' },
-        paint: { 'fill-extrusion-color': '#e0d5c4', 'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-base': ['get', 'min_height'], 'fill-extrusion-opacity': 0.85 },
-      }, labelLayer?.id);
+      addRail(map);
       map.addSource('ring', { type: 'geojson', data: EMPTY });
-      map.addLayer({ id: 'ring-fill', type: 'fill', source: 'ring', paint: { 'fill-color': '#fdf1e2', 'fill-opacity': 0.7 } }, labelLayer?.id);
+      map.addLayer({ id: 'ring-fill', type: 'fill', source: 'ring', slot: 'middle', paint: { 'fill-color': '#fdf1e2', 'fill-opacity': 0.7 } });
       map.addLayer({ id: 'ring-line', type: 'line', source: 'ring', paint: { 'line-color': '#b08a3e', 'line-width': 2 } });
       map.addSource('cmp-ring', { type: 'geojson', data: EMPTY });
       map.addLayer({ id: 'cmp-ring', type: 'line', source: 'cmp-ring', paint: { 'line-color': '#8a8f9c', 'line-width': 1.5, 'line-dasharray': [3, 3] } });
@@ -279,7 +252,7 @@ export default function MapboxMap({ token, site, places, poi, is3d, cam, onFail,
   }, [routeKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    whenLoaded((map) => { if (map.getLayer('3d-buildings')) map.setLayoutProperty('3d-buildings', 'visibility', is3d ? 'visible' : 'none'); });
+    whenLoaded((map) => { try { map.setConfigProperty('basemap', 'show3dObjects', !!is3d); } catch (e) { /* not loaded */ } });
   }, [is3d]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <div ref={el} className="loc-mapbox" />;
