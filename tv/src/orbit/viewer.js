@@ -1,13 +1,14 @@
 // The Inventory aerial as a 360° turn (render pack `aerial.orbit`): N photos of the project, one
 // every (360 / N)°, shown "cover" over the whole stage, with each tower's outline — traced in the
 // Experience Center on a few angles and filled in between (../orbit.js) — drawn and tappable on
-// every frame. A drag turns the project (light frames while moving, the sharp frame once it
+// every frame — or, when the turn was solved (`camera`) and a tower has a `block`, its box drawn
+// in 3D on every frame: roof and the sides facing the camera. A drag turns the project (light frames while moving, the sharp frame once it
 // rests); `focus` zooms into one tower, and keeps it framed as the turn moves.
 //
 // Plain DOM (two <img> buffers, an SVG, a few divs), no canvas: canvas-only updates can freeze in
 // the tablet's hardware-layer WebView. Used directly by the TV app and, bundled as orbit.js
 // (scripts/build-orbit-bundle.mjs), by the tablet in a WebView.
-import { bounds, frameAfterDrag, hitTower, labelAt, shapeAt, zoomTo } from '../orbit.js';
+import { blockAt, blockOk, bounds, cameraOk, frameAfterDrag, hitBlock, hitTower, labelAt, shapeAt, zoomTo } from '../orbit.js';
 
 const CSS = `
 .ob-stage { position: absolute; inset: 0; overflow: hidden; background: #1a1c1f; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -50,7 +51,7 @@ export function createOrbit(root, { interactive = false, onEvent = () => {}, pxP
   stage.appendChild(world);
   root.appendChild(stage);
 
-  let data = null; // { frames, sharp, size: [W, H], towers: [{ id, name, sub, keys, color }] }
+  let data = null; // { frames, sharp, size: [W, H], camera?, towers: [{ id, name, sub, keys, block?, color }] }
   const st = { frame: 0, focus: null, selected: null, area: null, labels: true };
   let view = { vw: 0, vh: 0, base: 1, ww: 0, wh: 0, left: 0, top: 0 };
   let zoom = { scale: 1, tx: 0, ty: 0 };
@@ -73,12 +74,14 @@ export function createOrbit(root, { interactive = false, onEvent = () => {}, pxP
     wantLight = url;
     const back = bufs[1 - front];
     const swap = () => {
-      if (wantLight !== url) return;
+      if (wantLight !== url || bufs[front] === back) return; // stale, or already swapped in
       back.style.visibility = 'visible'; bufs[front].style.visibility = 'hidden'; front = 1 - front;
     };
     if (bufs[front].getAttribute('src') === url) return;
-    if (back.getAttribute('src') !== url) { back.onload = swap; back.setAttribute('src', url); }
-    if (back.complete && back.naturalWidth) swap();
+    // Swap only once the new frame is decoded, so a turn never flashes a half-drawn image.
+    const ready = () => (back.decode ? back.decode().then(swap, swap) : swap());
+    if (back.getAttribute('src') !== url) { back.onload = ready; back.setAttribute('src', url); }
+    else if (back.complete && back.naturalWidth) ready();
   }
 
   function showSharp(f) {
@@ -93,7 +96,29 @@ export function createOrbit(root, { interactive = false, onEvent = () => {}, pxP
     }, 160);
   }
 
-  const shapes = () => data.towers.map((t) => shapeAt(t.keys, st.frame, data.frames.length));
+  const solved = () => cameraOk(data.camera, data.frames.length);
+  /** Per tower on the current frame: its box (when solved) and its outline (the box's, else the traced one). */
+  const views = () => {
+    const n = data.frames.length; const cam = solved();
+    return data.towers.map((t) => {
+      const box = cam && blockOk(t.block) ? blockAt(data.camera, t.block, st.frame) : null;
+      return { box, outline: box ? box.hull : shapeAt(t.keys, st.frame, n) };
+    });
+  };
+  const shapes = () => views().map((v) => v.outline);
+
+  function poly(points, fill, fillOpacity, stroke, width) {
+    const el = document.createElementNS(svgNS, 'polygon');
+    el.setAttribute('points', points.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(' '));
+    el.setAttribute('fill', fill);
+    el.setAttribute('fill-opacity', String(fillOpacity));
+    el.setAttribute('stroke', stroke);
+    el.setAttribute('stroke-opacity', '0.95');
+    el.setAttribute('vector-effect', 'non-scaling-stroke');
+    el.setAttribute('stroke-width', String(width));
+    el.setAttribute('stroke-linejoin', 'round');
+    return el;
+  }
 
   function render(ease) {
     if (!data || !view.vw) return;
@@ -101,26 +126,31 @@ export function createOrbit(root, { interactive = false, onEvent = () => {}, pxP
     const f = mod(st.frame, n);
     showLight(data.frames[f]);
     showSharp(f);
-    const sh = shapes();
-    // Outlines: soft fill on every tower; when one is focused only that one, outlined.
+    const vs = views();
+    const sh = vs.map((v) => v.outline);
+    // Soft fill on every tower; when one is focused only that one. A tower with a box is drawn as
+    // one: farther towers first, each its sides then its roof, lit by how squarely they face us.
     svg.textContent = '';
-    data.towers.forEach((t, i) => {
-      const p = sh[i];
-      if (!p) return;
+    const order = data.towers.map((_, i) => i).sort((a, b) => (vs[b].box?.depth ?? 0) - (vs[a].box?.depth ?? 0));
+    for (const i of order) {
+      const t = data.towers[i]; const v = vs[i];
+      if (!v.outline) continue;
       const focused = st.focus != null && t.id === st.focus;
-      if (st.focus != null && !focused) return;
+      if (st.focus != null && !focused) continue;
       const on = focused || (st.selected != null && t.id === st.selected);
-      const poly = document.createElementNS(svgNS, 'polygon');
-      poly.setAttribute('points', p.map((q) => q.join(',')).join(' '));
-      poly.setAttribute('fill', t.color || '#35d07f');
-      poly.setAttribute('fill-opacity', focused ? '0.10' : on ? '0.34' : '0.16');
-      poly.setAttribute('stroke', on ? '#e8c77e' : (t.color || '#35d07f'));
-      poly.setAttribute('stroke-opacity', '0.95');
-      poly.setAttribute('vector-effect', 'non-scaling-stroke');
-      poly.setAttribute('stroke-width', on ? '3' : '1.6');
-      poly.setAttribute('stroke-linejoin', 'round');
-      svg.appendChild(poly);
-    });
+      const color = t.color || '#35d07f';
+      const edge = on ? '#e8c77e' : color;
+      if (v.box) {
+        const g = document.createElementNS(svgNS, 'g');
+        // Sides shaded by how squarely they face us, the roof lighter: reads as a solid block.
+        const k = focused ? 0.5 : on ? 1.5 : 1;
+        for (const fc of v.box.faces.filter((x) => x.kind === 'side')) g.appendChild(poly(fc.points, color, (0.12 + 0.2 * fc.facing) * k, edge, on ? 2.6 : 2));
+        for (const fc of v.box.faces.filter((x) => x.kind === 'roof')) g.appendChild(poly(fc.points, on ? '#f1d899' : '#b9f5d2', focused ? 0.3 : on ? 0.7 : 0.55, edge, on ? 3 : 2.2));
+        svg.appendChild(g);
+      } else {
+        svg.appendChild(poly(v.outline, color, focused ? 0.10 : on ? 0.34 : 0.16, edge, on ? 3 : 1.6));
+      }
+    }
     // The zoom: the focused tower's box filling the free area.
     const fi = st.focus == null ? -1 : data.towers.findIndex((t) => t.id === st.focus);
     const fp = fi >= 0 ? sh[fi] : null;
@@ -207,7 +237,8 @@ export function createOrbit(root, { interactive = false, onEvent = () => {}, pxP
       const d = down; down = null;
       if (!dragging) {
         const [x, y] = toImage(e.clientX, e.clientY);
-        const i = hitTower(shapes(), x, y);
+        const vs = views();
+        const i = vs.some((v) => v.box) ? hitBlock(vs.map((v) => v.box || (v.outline ? { hull: v.outline, depth: Infinity } : null)), x, y) : hitTower(vs.map((v) => v.outline), x, y);
         onEvent(i >= 0 ? { t: 'tower', id: data.towers[i].id } : { t: 'miss' });
         return;
       }
@@ -234,7 +265,7 @@ export function createOrbit(root, { interactive = false, onEvent = () => {}, pxP
   ro.observe(stage);
 
   return {
-    /** frames: light URLs (one per angle); sharp: full-size URLs (same order) or null; size: the frames' pixel size, the outlines' coordinate space. */
+    /** frames: light URLs (one per angle); sharp: full-size URLs (same order) or null; size: the frames' pixel size, the outlines' coordinate space; camera: the solved turn (orbit.ts OrbitCamera) or null. */
     setData(next) {
       data = next && next.frames?.length ? { ...next, towers: next.towers || [] } : null;
       if (data) { st.frame = mod(st.frame, data.frames.length); layout(); preload(); }

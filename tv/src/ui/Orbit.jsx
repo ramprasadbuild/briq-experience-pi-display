@@ -13,7 +13,7 @@ export default function Orbit({ data, frame, focus, area, labels = true }) {
     orbit.current = createOrbit(el.current, { interactive: false });
     return () => { orbit.current?.destroy(); orbit.current = null; };
   }, []);
-  const framesKey = JSON.stringify([data.frames, data.sharp, data.size]);
+  const framesKey = JSON.stringify([data.frames, data.sharp, data.size, data.camera]);
   const towersKey = JSON.stringify(data.towers);
   const loaded = useRef('');
   useEffect(() => {

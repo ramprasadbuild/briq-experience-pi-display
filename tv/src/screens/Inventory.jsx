@@ -103,9 +103,10 @@ function useInventory(rawData, s) {
     sharp: Array.isArray(o.sharp) && o.sharp.length === o.frames.length ? o.sharp : null,
     size: pack.aerial.size,
     start: Number.isInteger(o.start) ? o.start : 0,
+    camera: o.camera ?? null,
     towers: (pack.aerial.towers ?? []).flatMap((shape) => {
       const t = towers.find((x) => sameId(x.id, shape.tower_id));
-      return t ? [{ id: t.id, name: t.name, sub: `${t.available} of ${t.total} available`, color: xc.available, keys: shape.keys ?? [] }] : [];
+      return t ? [{ id: t.id, name: t.name, sub: `${t.available} of ${t.total} available`, color: xc.available, keys: shape.keys ?? [], block: shape.block ?? null }] : [];
     }),
   } : null;
 

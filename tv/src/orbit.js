@@ -143,11 +143,83 @@ function zoomTo(box, img, vw, vh, area = { x: 0, y: 0, w: 1, h: 1 }, fill = 0.8,
 function frameAfterDrag(start, dx, n, pxPerFrame) {
   return mod(Math.round(start - dx / pxPerFrame), n);
 }
+const cameraOk = (c, n) => !!c && Number.isFinite(c.f) && Array.isArray(c.poses) && c.poses.length === n && c.poses.every((p) => Array.isArray(p) && p.length === 12);
+const blockOk = (b) => Array.isArray(b) && b.length === 8 && b.every((p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite));
+function toCam(p, X) {
+  return [p[0] * X[0] + p[1] * X[1] + p[2] * X[2] + p[9], p[3] * X[0] + p[4] * X[1] + p[5] * X[2] + p[10], p[6] * X[0] + p[7] * X[1] + p[8] * X[2] + p[11]];
+}
+function toImage(c, x) {
+  const u = x[0] / x[2];
+  const v = x[1] / x[2];
+  const d = 1 + (c.k1 || 0) * (u * u + v * v);
+  return [c.f * u * d + c.cx, c.f * v * d + c.cy];
+}
+function camCentre(p) {
+  return [-(p[0] * p[9] + p[3] * p[10] + p[6] * p[11]), -(p[1] * p[9] + p[4] * p[10] + p[7] * p[11]), -(p[2] * p[9] + p[5] * p[10] + p[8] * p[11])];
+}
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const mean = (ps) => ps.reduce((s, p) => [s[0] + p[0] / ps.length, s[1] + p[1] / ps.length, s[2] + p[2] / ps.length], [0, 0, 0]);
+function hull(points) {
+  const p = points.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  if (p.length < 3) return p;
+  const turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [];
+  const hi = [];
+  for (const q of p) {
+    while (lo.length >= 2 && turn(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop();
+    lo.push(q);
+  }
+  for (let i = p.length - 1; i >= 0; i--) {
+    const q = p[i];
+    while (hi.length >= 2 && turn(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop();
+    hi.push(q);
+  }
+  return lo.slice(0, -1).concat(hi.slice(0, -1));
+}
+function blockAt(c, block, f) {
+  const p = c.poses[mod(Math.round(f), c.poses.length)];
+  const cam = block.map((X) => toCam(p, X));
+  if (cam.some((x) => x[2] <= 0)) return null;
+  const img = cam.map((x) => toImage(c, x));
+  const C = camCentre(p);
+  const mid = mean(block);
+  const faces = [];
+  const quads = [[[4, 5, 6, 7], "roof"], [[0, 1, 5, 4], "side"], [[1, 2, 6, 5], "side"], [[2, 3, 7, 6], "side"], [[3, 0, 4, 7], "side"]];
+  for (const [q, kind] of quads) {
+    const P = q.map((i) => block[i]);
+    const ctr = mean(P);
+    let n = cross(sub(P[1], P[0]), sub(P[3], P[0]));
+    if (dot(n, sub(ctr, mid)) < 0) n = [-n[0], -n[1], -n[2]];
+    const toCamera = sub(C, ctr);
+    const s = dot(n, toCamera) / (Math.hypot(...n) * Math.hypot(...toCamera) || 1);
+    if (s > 0.02) faces.push({ kind, points: q.map((i) => img[i]), facing: s });
+  }
+  return { faces, hull: hull(img), depth: Math.hypot(...sub(mean(block), C)) };
+}
+function hitBlock(views, x, y) {
+  let best = -1;
+  let near = Infinity;
+  views.forEach((v, i) => {
+    if (!v || !pointInPolygon(x, y, v.hull)) return;
+    if (v.depth < near) {
+      near = v.depth;
+      best = i;
+    }
+  });
+  return best;
+}
 export {
   blend,
+  blockAt,
+  blockOk,
   bounds,
+  cameraOk,
   frameAfterDrag,
+  hitBlock,
   hitTower,
+  hull,
   labelAt,
   pointInPolygon,
   polyArea,
