@@ -5,8 +5,12 @@
 // in 3D on every frame: roof and the sides facing the camera. A drag turns the project (light frames while moving, the sharp frame once it
 // rests); `focus` zooms into one tower, and keeps it framed as the turn moves.
 //
-// Plain DOM (two <img> buffers, an SVG, a few divs), no canvas: canvas-only updates can freeze in
-// the tablet's hardware-layer WebView. Used directly by the TV app and, bundled as orbit.js
+// Smooth turning: every angle is decoded once, small (≤ ~200 MB in all), into an ImageBitmap; while
+// the turn moves the frame is drawn from those on a canvas, so a turn never waits on a decode. When
+// it rests the full light frame (an <img>, decoded before it is swapped in) and then the sharp one
+// replace it. A follower (the TV) steps through the angles between the presenter's updates instead
+// of jumping. The SVG and pins change in the same frame as the canvas, so a hardware-layer WebView
+// (which repaints only on DOM changes) still shows every canvas update. Used directly by the TV app and, bundled as orbit.js
 // (scripts/build-orbit-bundle.mjs), by the tablet in a WebView.
 import { blockAt, blockOk, bounds, cameraOk, frameAfterDrag, hitBlock, hitTower, labelAt, shapeAt, zoomTo } from '../orbit.js';
 
@@ -14,11 +18,12 @@ const CSS = `
 .ob-stage { position: absolute; inset: 0; overflow: hidden; background: #1a1c1f; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .ob-world { position: absolute; will-change: transform; }
 .ob-world.ease { transition: transform 750ms cubic-bezier(.22,.8,.24,1); }
-.ob-world img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none; }
-.ob-sharp { opacity: 0; transition: opacity 220ms ease; }
-.ob-sharp.on { opacity: 1; }
+.ob-world img, .ob-world canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none; }
+.ob-world canvas { visibility: hidden; }
+.ob-world canvas.on { visibility: visible; }
+.ob-sharp { opacity: 0; }
+.ob-sharp.on { opacity: 1; transition: opacity 220ms ease; }
 .ob-world svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.ob-world polygon { transition: fill-opacity 200ms ease, stroke-opacity 200ms ease; }
 .ob-pin { position: absolute; transform-origin: 50% 100%; pointer-events: none; display: flex; flex-direction: column; align-items: center; }
 .ob-pin .card { padding: 6px 11px 7px; border-radius: 8px; background: rgba(14,13,12,.82); color: #f4efe6; white-space: nowrap; text-align: center;
   font: 600 13px/1.2 Manrope, Jost, system-ui, sans-serif; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
@@ -41,13 +46,14 @@ export function createOrbit(root, { interactive = false, onEvent = () => {}, pxP
   const stage = document.createElement('div'); stage.className = 'ob-stage';
   const world = document.createElement('div'); world.className = 'ob-world';
   const bufs = [document.createElement('img'), document.createElement('img')];
+  const motion = document.createElement('canvas');
   const sharp = document.createElement('img'); sharp.className = 'ob-sharp';
   const svgNS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(svgNS, 'svg'); svg.setAttribute('preserveAspectRatio', 'none');
   const pins = document.createElement('div');
   bufs.forEach((b) => { b.alt = ''; b.decoding = 'sync'; world.appendChild(b); });
   bufs[1].style.visibility = 'hidden';
-  world.append(sharp, svg, pins);
+  world.append(motion, sharp, svg, pins);
   stage.appendChild(world);
   root.appendChild(stage);
 
@@ -56,7 +62,9 @@ export function createOrbit(root, { interactive = false, onEvent = () => {}, pxP
   let view = { vw: 0, vh: 0, base: 1, ww: 0, wh: 0, left: 0, top: 0 };
   let zoom = { scale: 1, tx: 0, ty: 0 };
   let front = 0; let wantLight = ''; let sharpTimer = 0; let dragging = false; let lastFocus = null;
-  const keep = []; // preloaded frames, held so the browser keeps them decoded
+  let bits = []; let gen = 0; // the small decoded frames for turning, and which setData they belong to
+  let drawn = -1; let settled = -1; let settleTimer = 0; // the frame on screen; the wait before the full frame replaces the turning one
+  let target = null; let tween = 0; // a follower's frame to step towards
 
   function layout() {
     if (!data) return;
@@ -70,14 +78,15 @@ export function createOrbit(root, { interactive = false, onEvent = () => {}, pxP
     render(false);
   }
 
-  function showLight(url) {
+  function showLight(url, shown = () => {}) {
     wantLight = url;
     const back = bufs[1 - front];
     const swap = () => {
-      if (wantLight !== url || bufs[front] === back) return; // stale, or already swapped in
-      back.style.visibility = 'visible'; bufs[front].style.visibility = 'hidden'; front = 1 - front;
+      if (wantLight !== url) return; // stale
+      if (bufs[front] !== back) { back.style.visibility = 'visible'; bufs[front].style.visibility = 'hidden'; front = 1 - front; }
+      shown();
     };
-    if (bufs[front].getAttribute('src') === url) return;
+    if (bufs[front].getAttribute('src') === url) { shown(); return; }
     // Swap only once the new frame is decoded, so a turn never flashes a half-drawn image.
     const ready = () => (back.decode ? back.decode().then(swap, swap) : swap());
     if (back.getAttribute('src') !== url) { back.onload = ready; back.setAttribute('src', url); }
@@ -120,12 +129,44 @@ export function createOrbit(root, { interactive = false, onEvent = () => {}, pxP
     return el;
   }
 
+  /** The full frames for f, once the turn has rested a moment: the light one, then the sharp one. */
+  function settle(f) {
+    if (settled === f) return;
+    clearTimeout(settleTimer);
+    if (dragging || tween) return;
+    settleTimer = setTimeout(() => {
+      if (!data || dragging || tween || mod(st.frame, data.frames.length) !== f) return;
+      settled = f;
+      showLight(data.frames[f], () => motion.classList.remove('on'));
+      showSharp(f);
+    }, motion.classList.contains('on') ? 120 : 0);
+  }
+
+  /** Shows frame f: from the decoded turning frames when it moved and they have it, else the <img>s. */
+  function showFrame(f) {
+    if (f !== drawn && bits[f]) {
+      drawn = f; settled = -1;
+      clearTimeout(sharpTimer); sharp.classList.remove('on');
+      wantLight = ''; // a full frame still decoding is stale now
+      const bmp = bits[f];
+      if (motion.width !== bmp.width || motion.height !== bmp.height) { motion.width = bmp.width; motion.height = bmp.height; }
+      motion.getContext('2d').drawImage(bmp, 0, 0);
+      motion.classList.add('on');
+    } else if (f !== drawn) {
+      drawn = f; settled = dragging ? -1 : f;
+      motion.classList.remove('on');
+      showLight(data.frames[f]);
+      showSharp(f);
+      return;
+    }
+    settle(f);
+  }
+
   function render(ease) {
     if (!data || !view.vw) return;
     const n = data.frames.length;
     const f = mod(st.frame, n);
-    showLight(data.frames[f]);
-    showSharp(f);
+    showFrame(f);
     const vs = views();
     const sh = vs.map((v) => v.outline);
     // Soft fill on every tower; when one is focused only that one. A tower with a box is drawn as
@@ -177,26 +218,53 @@ export function createOrbit(root, { interactive = false, onEvent = () => {}, pxP
     }
   }
 
+  /** Decodes every frame once into a small ImageBitmap, outward from the current one, a few at a time. */
   function preload() {
-    if (!data) return;
-    keep.length = 0;
+    const mine = ++gen;
+    bits.forEach((b) => b?.close?.()); bits = [];
+    if (!data || typeof createImageBitmap !== 'function') return;
     const n = data.frames.length;
-    // Outward from the current frame, a few at a time, so turning either way is ready first.
+    const [W, H] = data.size;
+    // At most ~200 MB of pixels for the whole turn, and never wider than 1280.
+    const tw = Math.round(Math.min(1280, Math.sqrt((200e6 / 4 / n) * (W / H))));
+    const th = Math.round(tw * H / W);
     const order = [];
     for (let d = 0; d <= n / 2; d++) { order.push(mod(st.frame + d, n)); if (d) order.push(mod(st.frame - d, n)); }
     const queue = [...new Set(order)];
     let active = 0;
     const next = () => {
-      while (active < 4 && queue.length) {
+      while (active < 3 && queue.length && mine === gen) {
         const f = queue.shift();
         const im = new Image(); im.decoding = 'async';
         active++;
-        im.onload = im.onerror = () => { active--; next(); };
+        const done = () => { active--; next(); };
+        im.onload = () => {
+          if (mine !== gen) return;
+          createImageBitmap(im, { resizeWidth: tw, resizeHeight: th, resizeQuality: 'medium' })
+            .then((b) => { if (mine === gen) bits[f] = b; else b.close?.(); })
+            .catch(() => {}).then(done);
+        };
+        im.onerror = done;
         im.src = data.frames[f];
-        keep[f] = im;
       }
     };
     next();
+  }
+
+  /** A follower steps through the angles between two of the presenter's updates (shorter way round). */
+  function stepTowards() {
+    tween = 0;
+    if (!data || target == null) return;
+    const n = data.frames.length;
+    let d = mod(target - st.frame, n); if (d > n / 2) d -= n;
+    if (!d) { target = null; render(false); return; }
+    // Far, or frames not decoded yet: jump. Else a few frames per paint, faster when further behind.
+    const far = Math.abs(d) > n / 4 || !bits[target];
+    const step = far ? d : Math.sign(d) * Math.ceil(Math.abs(d) / 6);
+    st.frame = mod(st.frame + step, n);
+    if (st.frame !== target) tween = requestAnimationFrame(stepTowards);
+    else target = null;
+    render(false);
   }
 
   // ---- interaction (tablet) -----------------------------------------------------------------
@@ -212,7 +280,7 @@ export function createOrbit(root, { interactive = false, onEvent = () => {}, pxP
     let down = null; let lastEmit = 0; let inertia = 0;
     const emitFrame = (end) => {
       const now = Date.now();
-      if (!end && now - lastEmit < 80) return;
+      if (!end && now - lastEmit < 50) return;
       lastEmit = now;
       onEvent({ t: 'frame', frame: st.frame, end: !!end });
     };
@@ -268,20 +336,27 @@ export function createOrbit(root, { interactive = false, onEvent = () => {}, pxP
     /** frames: light URLs (one per angle); sharp: full-size URLs (same order) or null; size: the frames' pixel size, the outlines' coordinate space; camera: the solved turn (orbit.ts OrbitCamera) or null. */
     setData(next) {
       data = next && next.frames?.length ? { ...next, towers: next.towers || [] } : null;
+      cancelAnimationFrame(tween); tween = 0; target = null; drawn = -1; settled = -1;
       if (data) { st.frame = mod(st.frame, data.frames.length); layout(); preload(); }
     },
     /** frame, focus (tower id | null), selected (tower id | null), area ({x,y,w,h} fractions of the stage left free beside panels), labels. */
     setState(next) {
       if (!next) return;
       const focusChanged = 'focus' in next && next.focus !== lastFocus;
+      const shownBefore = st.frame;
       Object.assign(st, next);
       if (focusChanged) lastFocus = st.focus;
       if (dragging && 'frame' in next) return; // the presenter's own drag leads
+      if (!interactive && 'frame' in next && data) {
+        // Follow the presenter's turn smoothly: keep the frame on screen and step towards theirs.
+        target = mod(next.frame, data.frames.length); st.frame = shownBefore;
+        if (!tween) tween = requestAnimationFrame(stepTowards);
+      }
       render(focusChanged || ('area' in next && st.focus != null));
     },
     /** Updates just the towers' names / colours / outlines (e.g. live availability). */
     setTowers(towers) { if (data) { data.towers = towers || []; render(false); } },
     frame: () => st.frame,
-    destroy() { ro.disconnect(); clearTimeout(sharpTimer); stage.remove(); },
+    destroy() { ro.disconnect(); clearTimeout(sharpTimer); clearTimeout(settleTimer); cancelAnimationFrame(tween); gen++; bits.forEach((b) => b?.close?.()); bits = []; stage.remove(); },
   };
 }
