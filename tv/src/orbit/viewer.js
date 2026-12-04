@@ -5,7 +5,7 @@
 // in 3D on every frame: roof and the sides facing the camera. A drag turns the project (light frames while moving, the sharp frame once it
 // rests); `focus` zooms into one tower, and keeps it framed as the turn moves.
 //
-// Smooth turning: every angle is decoded once, small (≤ ~200 MB in all), into an ImageBitmap; while
+// Smooth turning: every angle is decoded once per page, small (≤ ~200 MB in all), into an ImageBitmap; while
 // the turn moves the frame is drawn from those on a canvas, so a turn never waits on a decode. When
 // it rests the full light frame (an <img>, decoded before it is swapped in) and then the sharp one
 // replace it. A follower (the TV) steps through the angles between the presenter's updates instead
@@ -36,6 +36,43 @@ let styled = false;
 
 const mod = (a, n) => ((a % n) + n) % n;
 
+// One turn's frames, decoded small for turning, kept for the page's life (one turn at a time): a
+// viewer made again — the TV makes a new one each time the presenter reconnects or comes back to
+// Inventory — turns at once instead of fetching and decoding every frame again. Frames nearest the
+// angle on screen are decoded first, a few at a time.
+let turn = null; // { key, bits: ImageBitmap[], pending: Set<number>, active, near: () => number }
+function turnFor(frames, size, near) {
+  const key = JSON.stringify([frames, size]);
+  if (turn && turn.key === key) { turn.near = near; pump(turn, frames, size); return turn; }
+  turn?.bits.forEach((b) => b?.close?.());
+  turn = { key, bits: [], pending: new Set(frames.map((_, i) => i)), fails: [], active: 0, near };
+  pump(turn, frames, size);
+  return turn;
+}
+function pump(t, frames, [W, H]) {
+  if (typeof createImageBitmap !== 'function') return;
+  const n = frames.length;
+  // At most ~200 MB of pixels for the whole turn, and never wider than 1280.
+  const tw = Math.round(Math.min(1280, Math.sqrt((200e6 / 4 / n) * (W / H))));
+  const th = Math.round(tw * H / W);
+  while (t.active < 6 && t.pending.size && turn === t) {
+    const at = mod(t.near(), n); let f = -1; let best = Infinity;
+    for (const i of t.pending) { const d = Math.min(mod(i - at, n), mod(at - i, n)); if (d < best) { best = d; f = i; } }
+    t.pending.delete(f);
+    t.active++;
+    const im = new Image(); im.decoding = 'async';
+    const done = () => { t.active--; if (turn === t) pump(t, frames, [W, H]); };
+    im.onload = () => {
+      if (turn !== t) return;
+      createImageBitmap(im, { resizeWidth: tw, resizeHeight: th, resizeQuality: 'medium' })
+        .then((b) => { if (turn === t) t.bits[f] = b; else b.close?.(); })
+        .catch(() => {}).then(done);
+    };
+    im.onerror = () => { if ((t.fails[f] = (t.fails[f] || 0) + 1) < 3) t.pending.add(f); done(); }; // a network blip: try again later
+    im.src = frames[f];
+  }
+}
+
 /**
  * @param {HTMLElement} root
  * @param {{ interactive?: boolean, onEvent?: (e: object) => void, pxPerFrame?: number }} opts
@@ -62,7 +99,8 @@ export function createOrbit(root, { interactive = false, onEvent = () => {}, pxP
   let view = { vw: 0, vh: 0, base: 1, ww: 0, wh: 0, left: 0, top: 0 };
   let zoom = { scale: 1, tx: 0, ty: 0 };
   let front = 0; let wantLight = ''; let sharpTimer = 0; let dragging = false; let lastFocus = null;
-  let bits = []; let gen = 0; // the small decoded frames for turning, and which setData they belong to
+  let cache = null; // this turn's small decoded frames (shared, see turnFor)
+  const bit = (f) => cache?.bits[f];
   let drawn = -1; let settled = -1; let settleTimer = 0; // the frame on screen; the wait before the full frame replaces the turning one
   let target = null; let tween = 0; // a follower's frame to step towards
 
@@ -144,11 +182,11 @@ export function createOrbit(root, { interactive = false, onEvent = () => {}, pxP
 
   /** Shows frame f: from the decoded turning frames when it moved and they have it, else the <img>s. */
   function showFrame(f) {
-    if (f !== drawn && bits[f]) {
+    if (f !== drawn && bit(f)) {
       drawn = f; settled = -1;
       clearTimeout(sharpTimer); sharp.classList.remove('on');
       wantLight = ''; // a full frame still decoding is stale now
-      const bmp = bits[f];
+      const bmp = bit(f);
       if (motion.width !== bmp.width || motion.height !== bmp.height) { motion.width = bmp.width; motion.height = bmp.height; }
       motion.getContext('2d').drawImage(bmp, 0, 0);
       motion.classList.add('on');
@@ -218,37 +256,9 @@ export function createOrbit(root, { interactive = false, onEvent = () => {}, pxP
     }
   }
 
-  /** Decodes every frame once into a small ImageBitmap, outward from the current one, a few at a time. */
+  /** The turn's small decoded frames: made once per page and turn (turnFor), nearest this view's angle first. */
   function preload() {
-    const mine = ++gen;
-    bits.forEach((b) => b?.close?.()); bits = [];
-    if (!data || typeof createImageBitmap !== 'function') return;
-    const n = data.frames.length;
-    const [W, H] = data.size;
-    // At most ~200 MB of pixels for the whole turn, and never wider than 1280.
-    const tw = Math.round(Math.min(1280, Math.sqrt((200e6 / 4 / n) * (W / H))));
-    const th = Math.round(tw * H / W);
-    const order = [];
-    for (let d = 0; d <= n / 2; d++) { order.push(mod(st.frame + d, n)); if (d) order.push(mod(st.frame - d, n)); }
-    const queue = [...new Set(order)];
-    let active = 0;
-    const next = () => {
-      while (active < 3 && queue.length && mine === gen) {
-        const f = queue.shift();
-        const im = new Image(); im.decoding = 'async';
-        active++;
-        const done = () => { active--; next(); };
-        im.onload = () => {
-          if (mine !== gen) return;
-          createImageBitmap(im, { resizeWidth: tw, resizeHeight: th, resizeQuality: 'medium' })
-            .then((b) => { if (mine === gen) bits[f] = b; else b.close?.(); })
-            .catch(() => {}).then(done);
-        };
-        im.onerror = done;
-        im.src = data.frames[f];
-      }
-    };
-    next();
+    cache = data ? turnFor(data.frames, data.size, () => st.frame) : null;
   }
 
   /** A follower steps through the angles between two of the presenter's updates (shorter way round). */
@@ -259,7 +269,7 @@ export function createOrbit(root, { interactive = false, onEvent = () => {}, pxP
     let d = mod(target - st.frame, n); if (d > n / 2) d -= n;
     if (!d) { target = null; render(false); return; }
     // Far, or frames not decoded yet: jump. Else a few frames per paint, faster when further behind.
-    const far = Math.abs(d) > n / 4 || !bits[target];
+    const far = Math.abs(d) > n / 4 || !bit(target);
     const step = far ? d : Math.sign(d) * Math.ceil(Math.abs(d) / 6);
     st.frame = mod(st.frame + step, n);
     if (st.frame !== target) tween = requestAnimationFrame(stepTowards);
@@ -357,6 +367,6 @@ export function createOrbit(root, { interactive = false, onEvent = () => {}, pxP
     /** Updates just the towers' names / colours / outlines (e.g. live availability). */
     setTowers(towers) { if (data) { data.towers = towers || []; render(false); } },
     frame: () => st.frame,
-    destroy() { ro.disconnect(); clearTimeout(sharpTimer); clearTimeout(settleTimer); cancelAnimationFrame(tween); gen++; bits.forEach((b) => b?.close?.()); bits = []; stage.remove(); },
+    destroy() { ro.disconnect(); clearTimeout(sharpTimer); clearTimeout(settleTimer); cancelAnimationFrame(tween); if (cache) cache.near = () => 0; cache = null; stage.remove(); },
   };
 }
