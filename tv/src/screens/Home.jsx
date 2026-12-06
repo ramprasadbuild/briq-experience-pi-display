@@ -56,7 +56,7 @@ export default function Home({ data, s, chapters }) {
           <div className="home-headline">
             <h1 className="home-h1">{(data.tagline ?? 'A home composed around you.').trim()}</h1>
             {data.description ? <p className="home-lede">{data.description}</p> : null}
-            <div className="home-select"><span className="home-rule" /><Kicker color="var(--textFaint)">Select a chapter</Kicker></div>
+            <div className="home-select"><span className="home-rule" /><Kicker color="var(--textDim)">Select a chapter</Kicker></div>
           </div>
 
           <div className="home-grid">
@@ -66,7 +66,7 @@ export default function Home({ data, s, chapters }) {
                 <div key={c.id} className={`home-card ${on ? 'on' : ''} ${c.enabled ? '' : 'off'}`}>
                   <div className="home-card-no">{c.no}</div>
                   <div className="home-card-body">
-                    <div className="home-card-name">{c.name.toUpperCase()}</div>
+                    <div className="home-card-name">{c.name}</div>
                     <div className="home-card-blurb">{c.blurb}</div>
                   </div>
                   {c.enabled ? (
@@ -96,7 +96,7 @@ export default function Home({ data, s, chapters }) {
                 <div className="orb-counter">{pad2(index + 1)} / {pad2(n)}</div>
                 <div className="orb-text">
                   <Kicker>{current.kick}</Kicker>
-                  <div className="orb-name">{current.name.toUpperCase()}</div>
+                  <div className="orb-name">{current.name}</div>
                   <div className="orb-blurb">{current.blurb}</div>
                   <div className={`orb-enter ${current.enabled ? '' : 'off'}`}>{current.enabled ? 'NOW SHOWING' : 'COMING SOON'}</div>
                 </div>

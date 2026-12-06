@@ -240,7 +240,7 @@ function Inventory3D({ inv, meta }) {
 
       {panel ? (
         <div className="glass-panel inv3d-panel">
-          <Kicker color="var(--textFaint)">Selected residence</Kicker>
+          <Kicker color="var(--textDim)">Selected residence</Kicker>
           <div className="inv3d-panel-title">{tower.name} <span>·</span> Floor {floorNo}</div>
           <div className="inv3d-panel-sub">{floorUnits.length} {floorUnits.length === 1 ? 'home' : 'homes'} on this floor</div>
           <FloorImage units={floorUnits} picked={picked} dim={inv.isDimmed} />
@@ -338,7 +338,7 @@ export function FloorPlate({ tower, floor, picked, dim }) {
         return (
           <g key={i}>
             <rect x={x + 0.8} y={y + 0.8} width={w - 1.6} height={rowH - 1.6} rx="1.6" fill={color} fillOpacity={on ? 1 : u ? 0.72 : 1} stroke={on ? '#fff' : 'rgba(255,255,255,0.35)'} strokeWidth={on ? 0.9 : 0.3} />
-            {u ? <text x={x + w / 2} y={y + rowH / 2 + 1.6} textAnchor="middle" fontSize="4.6" fontWeight="700" fill={on ? '#16130c' : '#fff'}>{u.unit_no}</text> : null}
+            {u ? <text x={x + w / 2} y={y + rowH / 2 + 1.6} textAnchor="middle" fontSize="4.6" fontWeight="700" fill={on ? '#17191C' : '#fff'}>{u.unit_no}</text> : null}
           </g>
         );
       })}
@@ -571,7 +571,7 @@ function UnitView({ inv }) {
   // status-coloured cells when the project has no plate.
   const context = (
     <div className="inv-context">
-      <Kicker color="var(--textFaint)">{`On floor ${unit.floor}`}</Kicker>
+      <Kicker color="var(--textDim)">{`On floor ${unit.floor}`}</Kicker>
       {plate ? (
         <HotspotImage
           className="inv-context-plate"
@@ -598,14 +598,14 @@ function UnitView({ inv }) {
   const rooms = (unitRender?.rooms ?? []).filter((r) => r.ft?.[0] > 0 && r.ft?.[1] > 0);
   const dimensionsPanel = (
     <div className="glass-panel inv-details-panel">
-      <Kicker color="var(--textFaint)">Room dimensions</Kicker>
+      <Kicker color="var(--textDim)">Room dimensions</Kicker>
       {rooms.length ? <div>{rooms.map((r) => <KV key={r.name} label={r.name} value={mode === 'sqm' ? metresText(r.ft, 1) : `${r.ft[0]}' × ${r.ft[1]}'`} />)}</div> : <div className="inv-hint">Room sizes have not been added for this unit.</div>}
     </div>
   );
 
   const vaastuPanel = (
     <div className="glass-panel inv-details-panel">
-      <Kicker color="var(--textFaint)">{unit.vaastu ? `Vaastu ${unit.vaastu.score} / ${unit.vaastu.max}` : 'Why this home'}</Kicker>
+      <Kicker color="var(--textDim)">{unit.vaastu ? `Vaastu ${unit.vaastu.score} / ${unit.vaastu.max}` : 'Why this home'}</Kicker>
       {unit.vaastu ? <div style={{ fontSize: '1.15rem', color: 'var(--textDim)' }}>{unit.vaastu.note}</div> : null}
       {unit.vaastu ? <div>{unit.vaastu.checks.map((c) => <KV key={c.room} label={c.room} value={`${c.direction} · ${c.points}/${c.max}`} />)}</div> : null}
       {(unit.usps ?? []).slice(0, 4).map((line) => <div key={line} style={{ fontSize: '1.15rem' }}>{line}</div>)}
@@ -614,7 +614,7 @@ function UnitView({ inv }) {
 
   const detailsPanel = tab === 'plan' || tab === 'balcony' ? null : tab === 'vaastu' ? vaastuPanel : tab === 'dimensions' ? dimensionsPanel : showDetails || tab === 'details' ? (
     <div className="glass-panel inv-details-panel">
-      <Kicker color="var(--textFaint)">Flat details</Kicker>
+      <Kicker color="var(--textDim)">Flat details</Kicker>
       <div>
         {detailRows.map(([k, v]) => <KV key={k} label={k} value={k === 'Status' ? String(v).toUpperCase() : v} color={kvColor(k)} />)}
         {compare.some((c) => sameId(c.unit.unit_no, unit.unit_no)) ? <div className="inv-compared"><Icon name="check" /> IN COMPARE</div> : null}

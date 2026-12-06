@@ -10,7 +10,7 @@ export default function Orbit({ data, frame, focus, area, labels = true }) {
   const el = useRef(null);
   const orbit = useRef(null);
   useEffect(() => {
-    orbit.current = createOrbit(el.current, { interactive: false });
+    orbit.current = createOrbit(el.current, { interactive: false, labelScale: 1.35 });
     return () => { orbit.current?.destroy(); orbit.current = null; };
   }, []);
   const framesKey = JSON.stringify([data.frames, data.sharp, data.size, data.camera]);

@@ -15,7 +15,7 @@
 import { blockAt, blockOk, bounds, cameraOk, frameAfterDrag, hitBlock, hitTower, labelAt, shapeAt, zoomTo } from '../orbit.js';
 
 const CSS = `
-.ob-stage { position: absolute; inset: 0; overflow: hidden; background: #1a1c1f; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.ob-stage { position: absolute; inset: 0; overflow: hidden; background: #17191C; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .ob-world { position: absolute; will-change: transform; }
 .ob-world.ease { transition: transform 750ms cubic-bezier(.22,.8,.24,1); }
 .ob-world img, .ob-world canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none; }
@@ -25,12 +25,12 @@ const CSS = `
 .ob-sharp.on { opacity: 1; transition: opacity 220ms ease; }
 .ob-world svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .ob-pin { position: absolute; transform-origin: 50% 100%; pointer-events: none; display: flex; flex-direction: column; align-items: center; }
-.ob-pin .card { padding: 6px 11px 7px; border-radius: 8px; background: rgba(14,13,12,.82); color: #f4efe6; white-space: nowrap; text-align: center;
-  font: 600 13px/1.2 Manrope, Jost, system-ui, sans-serif; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
-.ob-pin .card small { display: block; margin-top: 2px; font-weight: 500; font-size: 11px; color: #d8b56a; }
-.ob-pin .stem { width: 2px; height: 16px; background: rgba(244,239,230,.85); }
-.ob-pin.on .card { background: #c9a45c; color: #17130c; }
-.ob-pin.on .card small { color: #3a2d12; }
+.ob-pin .card { padding: calc(6px * var(--ob-label, 1)) calc(11px * var(--ob-label, 1)) calc(7px * var(--ob-label, 1)); border-radius: 8px; background: rgba(23,25,28,.84); color: #F5F4F0; white-space: nowrap; text-align: center;
+  font: 600 calc(13px * var(--ob-label, 1))/1.2 'Plus Jakarta Sans', system-ui, sans-serif; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.ob-pin .card small { display: block; margin-top: 2px; font-weight: 500; font-size: calc(11px * var(--ob-label, 1)); color: #B8862A; }
+.ob-pin .stem { width: 2px; height: 16px; background: rgba(245,244,240,.85); }
+.ob-pin.on .card { background: #94690B; color: #FFFFFF; }
+.ob-pin.on .card small { color: rgba(255,255,255,.85); }
 `;
 let styled = false;
 
@@ -76,12 +76,13 @@ function pump(t, frames, [W, H]) {
 /**
  * @param {HTMLElement} root
  * @param {{ interactive?: boolean, onEvent?: (e: object) => void, pxPerFrame?: number }} opts
- *   onEvent gets {t:'frame', frame, end?}, {t:'tower', id}, {t:'miss'}.
+ *   onEvent gets {t:'frame', frame, end?}, {t:'tower', id} (a tower's cover), {t:'label', id} (a tower's name pin), {t:'miss'}.
  */
-export function createOrbit(root, { interactive = false, onEvent = () => {}, pxPerFrame = 9 } = {}) {
+export function createOrbit(root, { interactive = false, onEvent = () => {}, pxPerFrame = 9, labelScale = 1 } = {}) {
   if (!styled) { const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); styled = true; }
   const stage = document.createElement('div'); stage.className = 'ob-stage';
   const world = document.createElement('div'); world.className = 'ob-world';
+  world.style.setProperty('--ob-label', String(labelScale)); // the TV is read from across the room
   const bufs = [document.createElement('img'), document.createElement('img')];
   const motion = document.createElement('canvas');
   const sharp = document.createElement('img'); sharp.className = 'ob-sharp';
@@ -103,6 +104,17 @@ export function createOrbit(root, { interactive = false, onEvent = () => {}, pxP
   const bit = (f) => cache?.bits[f];
   let drawn = -1; let settled = -1; let settleTimer = 0; // the frame on screen; the wait before the full frame replaces the turning one
   let target = null; let tween = 0; // a follower's frame to step towards
+  // While the turn moves the tower covers are hidden (only the labels stay); they come back once it rests.
+  let moving = false; let movingTimer = 0; let lastShown = null; let nudge = false;
+  function markMoving(f) {
+    if (lastShown === null || lastShown === f) { lastShown = f; return; }
+    lastShown = f; moving = true;
+    clearTimeout(movingTimer);
+    movingTimer = setTimeout(function rest() {
+      if (dragging || tween) { movingTimer = setTimeout(rest, 150); return; }
+      moving = false; render(false);
+    }, interactive ? 200 : 400);
+  }
 
   function layout() {
     if (!data) return;
@@ -205,20 +217,26 @@ export function createOrbit(root, { interactive = false, onEvent = () => {}, pxP
     const n = data.frames.length;
     const f = mod(st.frame, n);
     showFrame(f);
+    markMoving(f);
     const vs = views();
     const sh = vs.map((v) => v.outline);
     // Soft fill on every tower; when one is focused only that one. A tower with a box is drawn as
     // one: farther towers first, each its sides then its roof, lit by how squarely they face us.
     svg.textContent = '';
     const order = data.towers.map((_, i) => i).sort((a, b) => (vs[b].box?.depth ?? 0) - (vs[a].box?.depth ?? 0));
-    for (const i of order) {
+    // A hardware-layer WebView repaints only on DOM changes: touch the SVG so the turning canvas still shows.
+    nudge = !nudge; svg.style.opacity = nudge ? '1' : '0.999';
+    for (const i of (moving ? [] : order)) {
       const t = data.towers[i]; const v = vs[i];
       if (!v.outline) continue;
       const focused = st.focus != null && t.id === st.focus;
       if (st.focus != null && !focused) continue;
       const on = focused || (st.selected != null && t.id === st.selected);
-      const color = t.color || '#35d07f';
-      const edge = on ? '#e8c77e' : color;
+      // No green covers on the aerial: towers are found by their labels. Only the picked tower is
+      // outlined, in gold. (Taps on a tower still hit it: hit-testing uses the shapes, not the SVG.)
+      if (!on) continue;
+      const color = '#c9a45c';
+      const edge = '#e8c77e';
       if (v.box) {
         const g = document.createElementNS(svgNS, 'g');
         // Sides shaded by how squarely they face us, the roof lighter: reads as a solid block.
@@ -245,6 +263,7 @@ export function createOrbit(root, { interactive = false, onEvent = () => {}, pxP
         if (!p || (st.focus != null && t.id !== st.focus)) return;
         const [x, y] = labelAt(p);
         const el = document.createElement('div');
+        el.dataset.id = String(t.id);
         el.className = `ob-pin${(st.focus === t.id || st.selected === t.id) ? ' on' : ''}`;
         el.innerHTML = '<div class="card"></div><div class="stem"></div>';
         el.firstChild.textContent = t.name || '';
@@ -314,6 +333,14 @@ export function createOrbit(root, { interactive = false, onEvent = () => {}, pxP
       if (!down) return;
       const d = down; down = null;
       if (!dragging) {
+        // A tower's label: enter that tower.
+        for (const el of pins.children) {
+          const r = el.firstChild.getBoundingClientRect();
+          if (el.dataset.id != null && e.clientX >= r.left - 8 && e.clientX <= r.right + 8 && e.clientY >= r.top - 8 && e.clientY <= r.bottom + 8) {
+            onEvent({ t: 'label', id: Number(el.dataset.id) });
+            return;
+          }
+        }
         const [x, y] = toImage(e.clientX, e.clientY);
         const vs = views();
         const i = vs.some((v) => v.box) ? hitBlock(vs.map((v) => v.box || (v.outline ? { hull: v.outline, depth: Infinity } : null)), x, y) : hitTower(vs.map((v) => v.outline), x, y);
@@ -346,7 +373,7 @@ export function createOrbit(root, { interactive = false, onEvent = () => {}, pxP
     /** frames: light URLs (one per angle); sharp: full-size URLs (same order) or null; size: the frames' pixel size, the outlines' coordinate space; camera: the solved turn (orbit.ts OrbitCamera) or null. */
     setData(next) {
       data = next && next.frames?.length ? { ...next, towers: next.towers || [] } : null;
-      cancelAnimationFrame(tween); tween = 0; target = null; drawn = -1; settled = -1;
+      cancelAnimationFrame(tween); tween = 0; target = null; drawn = -1; settled = -1; lastShown = null;
       if (data) { st.frame = mod(st.frame, data.frames.length); layout(); preload(); }
     },
     /** frame, focus (tower id | null), selected (tower id | null), area ({x,y,w,h} fractions of the stage left free beside panels), labels. */
@@ -367,6 +394,6 @@ export function createOrbit(root, { interactive = false, onEvent = () => {}, pxP
     /** Updates just the towers' names / colours / outlines (e.g. live availability). */
     setTowers(towers) { if (data) { data.towers = towers || []; render(false); } },
     frame: () => st.frame,
-    destroy() { ro.disconnect(); clearTimeout(sharpTimer); clearTimeout(settleTimer); cancelAnimationFrame(tween); if (cache) cache.near = () => 0; cache = null; stage.remove(); },
+    destroy() { ro.disconnect(); clearTimeout(sharpTimer); clearTimeout(movingTimer); clearTimeout(settleTimer); cancelAnimationFrame(tween); if (cache) cache.near = () => 0; cache = null; stage.remove(); },
   };
 }

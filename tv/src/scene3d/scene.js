@@ -20,10 +20,10 @@ const UW = 9.5;          // flat width along the facade
 const DEPTH = 24;        // tower depth (two flats back to back)
 const PODIUM_H = 7;
 
-export const STATUS_COLORS = { available: '#2eb872', hold: '#e9a72b', booked: '#4f83e6', sold: '#d9534f', blocked: '#9a7fd1', unavailable: '#8b8f94' };
+export const STATUS_COLORS = { available: '#2eb872', hold: '#E8843A', booked: '#4f83e6', sold: '#d9534f', blocked: '#9a7fd1', unavailable: '#8b8f94' };
 const GLASS = ['#8eb4d2', '#7fa7c8', '#9bbfda', '#86aecd'];
 const DIM = '#aab3bd';
-const PICKED = '#ffd21f';
+const PICKED = '#E0B04A'; // light BRIQS gold: still reads as the brand accent under scene lighting
 const WHITE = new THREE.Color('#ffffff');
 
 /** Small seeded PRNG so the tablet and the TV scatter trees and neighbours identically. */
@@ -72,32 +72,32 @@ const LOOKS = [
 ];
 const MOON = new THREE.Vector3(0.38, 0.72, 0.58).normalize();
 const SUN_PANEL_CSS = `
-.bq-sun{position:absolute;right:16px;bottom:16px;width:268px;padding:14px;border:1px solid rgba(255,255,255,.14);border-radius:16px;color:#f3eee4;background:rgba(10,16,28,.88);box-shadow:0 14px 36px rgba(0,0,0,.45);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;transform-origin:100% 100%;transition:opacity .3s;-webkit-user-select:none;user-select:none;box-sizing:border-box}
+.bq-sun{position:absolute;right:16px;bottom:16px;width:268px;padding:14px;border:1px solid rgba(255,255,255,.14);border-radius:16px;color:#F5F4F0;background:rgba(23,25,28,.9);box-shadow:0 14px 36px rgba(0,0,0,.45);font-family:'Plus Jakarta Sans',system-ui,sans-serif;transform-origin:100% 100%;transition:opacity .3s;-webkit-user-select:none;user-select:none;box-sizing:border-box}
 .bq-sun *{box-sizing:border-box}
 .bq-sun-seasons{display:flex;gap:4px;margin-bottom:8px}
-.bq-sun-seasons button{flex:1;border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:7px 8px;background:rgba(255,255,255,.04);color:#c7bfb1;font:inherit;font-size:11px}
-.bq-sun-seasons button[aria-pressed=true]{background:rgba(201,164,92,.16);border-color:#c9a45c;color:#e2c483}
-.bq-sun-date{margin:0 0 12px;color:#8a8276;font-size:10px}
+.bq-sun-seasons button{flex:1;border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:7px 8px;background:rgba(255,255,255,.04);color:#A3A8B1;font:inherit;font-size:12px}
+.bq-sun-seasons button[aria-pressed=true]{background:rgba(184,134,42,.16);border-color:#B8862A;color:#B8862A}
+.bq-sun-date{margin:0 0 12px;color:#737883;font-size:12px}
 .bq-sun-now{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .bq-sun-time{font-size:24px;font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.bq-sun-now p{margin:0;color:#c7bfb1;font-size:10px;font-weight:500;white-space:nowrap}
+.bq-sun-now p{margin:0;color:#A3A8B1;font-size:12px;font-weight:500;white-space:nowrap}
 .bq-sun-motion{display:flex;align-items:stretch;gap:8px;margin-top:10px}
 .bq-sun-path{flex:1 1 auto;min-width:0;padding:6px 8px 4px;border-radius:8px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
 .bq-sun-path svg{display:block;width:100%;overflow:visible}
 .bq-sun-path g{transition:transform .14s linear}
-.bq-sun-ends{display:flex;justify-content:space-between;margin-top:1px;font-size:9px;font-weight:600;color:#8a8276}
-.bq-sun-play{flex:0 0 62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:0;border-radius:8px;color:#14100a;background:#c9a45c;font:inherit;font-size:9px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
-.bq-sun-play.on{background:#e2c483}
+.bq-sun-ends{display:flex;justify-content:space-between;margin-top:1px;font-size:11px;font-weight:600;color:#737883}
+.bq-sun-play{flex:0 0 62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:0;border-radius:8px;color:#FFFFFF;background:#94690B;font:inherit;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.bq-sun-play.on{background:#94690B;box-shadow:inset 0 0 0 2px #F5F4F0}
 .bq-sun-play svg{width:14px;height:14px}
 .bq-sun-scrub{position:relative;height:18px;margin-top:10px}
 .bq-sun-scrub i{position:absolute;left:0;top:7px;height:3px;border-radius:999px}
 .bq-sun-scrub i.t{right:0;background:rgba(255,255,255,.16)}
-.bq-sun-scrub i.f{background:#c9a45c}
-.bq-sun-scrub i.k{top:2px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#e2c483;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.bq-sun-scrub i.f{background:#B8862A}
+.bq-sun-scrub i.k{top:2px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#B8862A;box-shadow:0 1px 4px rgba(0,0,0,.5)}
 .bq-sun-scrub input{position:absolute;left:-10px;right:-10px;top:-8px;width:calc(100% + 20px);height:34px;margin:0;-webkit-appearance:none;appearance:none;background:transparent}
 .bq-sun-scrub input::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;background:transparent}
 .bq-sun-scrub input::-moz-range-thumb{width:34px;height:34px;border:0;border-radius:50%;background:transparent}
-.bq-sun-scale{display:flex;justify-content:space-between;margin-top:4px;color:#8a8276;font-size:9px;font-weight:600}
+.bq-sun-scale{display:flex;justify-content:space-between;margin-top:4px;color:#737883;font-size:11px;font-weight:600}
 `;
 const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>';
 const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg>';
@@ -134,6 +134,7 @@ export function towerLayout(tower) {
 
 export function createScene(container, opts = {}) {
   const interactive = !!opts.interactive;
+  const hudText = opts.hudScale || 1; // HUD text scale: the TV is read from across the room
   const emit = opts.onEvent || (() => {});
   // A low-end tablet GPU can't hold 30 fps with MSAA, a high pixel ratio and soft shadows on a
   // 300k-triangle model: the tablet turns them down (antialias, maxDpr, softShadows, shadowSize).
@@ -175,7 +176,7 @@ export function createScene(container, opts = {}) {
 
   // ---- compass ribbon + time of day (drawn here so the tablet and the TV show the same) -------
   const compass = document.createElement('div');
-  Object.assign(compass.style, { position: 'absolute', top: '18px', left: '50%', width: '260px', marginLeft: '-130px', height: '34px', overflow: 'hidden', color: '#fff', font: '700 13px/34px system-ui, sans-serif', letterSpacing: '.08em', textShadow: '0 1px 4px rgba(0,0,0,.7)', maskImage: 'linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent)', WebkitMaskImage: 'linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent)' });
+  Object.assign(compass.style, { position: 'absolute', top: '18px', left: '50%', width: '260px', marginLeft: '-130px', height: '34px', overflow: 'hidden', color: '#fff', font: `700 ${Math.round(13 * hudText)}px/34px 'Plus Jakarta Sans', system-ui, sans-serif`, letterSpacing: '.08em', textShadow: '0 1px 4px rgba(0,0,0,.7)', maskImage: 'linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent)', WebkitMaskImage: 'linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent)' });
   const ribbon = document.createElement('div');
   Object.assign(ribbon.style, { position: 'absolute', top: '0', left: '0', height: '34px', whiteSpace: 'nowrap', willChange: 'transform' });
   const STEP = 28; // px per 15°
@@ -203,7 +204,7 @@ export function createScene(container, opts = {}) {
     <div class="bq-sun-now"><strong class="bq-sun-time"></strong><p class="bq-sun-az"></p></div>
     <div class="bq-sun-motion">
       <div class="bq-sun-path">
-        <svg viewBox="0 0 200 78"><path d="M8 66 Q100 -4 192 66" fill="none" stroke="#c9a45c" stroke-width="1.5" stroke-dasharray="3 4" stroke-linecap="round" opacity="0.85"/><line x1="8" y1="66" x2="192" y2="66" stroke="rgba(255,255,255,.18)" stroke-width="1"/><g><circle r="9" fill="rgba(226,196,131,.22)" stroke="#c9a45c" stroke-width="1"/><circle r="4.6" fill="#e2c483"/></g></svg>
+        <svg viewBox="0 0 200 78"><path d="M8 66 Q100 -4 192 66" fill="none" stroke="#B8862A" stroke-width="1.5" stroke-dasharray="3 4" stroke-linecap="round" opacity="0.85"/><line x1="8" y1="66" x2="192" y2="66" stroke="rgba(255,255,255,.18)" stroke-width="1"/><g><circle r="9" fill="rgba(184,134,42,.22)" stroke="#B8862A" stroke-width="1"/><circle r="4.6" fill="#B8862A"/></g></svg>
         <div class="bq-sun-ends"><span>E</span><span>W</span></div>
       </div>
       <button type="button" class="bq-sun-play"></button>
@@ -341,7 +342,7 @@ export function createScene(container, opts = {}) {
       shell.position.copy(part.center); world.add(shell);
       const pin = document.createElement('div');
       pin.textContent = tower.name || `Tower ${i + 1}`;
-      Object.assign(pin.style, { position: 'absolute', transform: 'translate(-50%, -100%)', padding: '7px 14px', borderRadius: '999px', background: 'rgba(12,20,34,.78)', color: '#fff', font: '700 13px/1 system-ui, sans-serif', letterSpacing: '.04em', whiteSpace: 'nowrap', border: '1px solid rgba(255,255,255,.28)', boxShadow: '0 6px 18px rgba(0,0,0,.3)', transition: 'opacity .35s', willChange: 'transform' });
+      Object.assign(pin.style, { position: 'absolute', transform: 'translate(-50%, -100%)', padding: '7px 14px', borderRadius: '999px', background: 'rgba(23,25,28,.82)', color: '#F5F4F0', font: `600 ${Math.round(14 * hudText)}px/1 'Plus Jakarta Sans', system-ui, sans-serif`, letterSpacing: '.04em', whiteSpace: 'nowrap', border: '1px solid rgba(255,255,255,.28)', boxShadow: '0 6px 18px rgba(0,0,0,.3)', transition: 'opacity .35s', willChange: 'transform' });
       overlay.appendChild(pin);
       box.union(part.box);
       towers.push({ tower, L, model: true, part, skin, live: cells, faceUnit, hit, shell, pin, pos: part.center.clone(), top: part.box.max.y, height: part.size.y, baseY: part.box.min.y, fade: 1, glow: 0, lit: 0 });
@@ -449,7 +450,7 @@ export function createScene(container, opts = {}) {
 
       const pin = document.createElement('div');
       pin.textContent = tower.name || `Tower ${i + 1}`;
-      Object.assign(pin.style, { position: 'absolute', transform: 'translate(-50%, -100%)', padding: '7px 14px', borderRadius: '999px', background: 'rgba(12,20,34,.78)', color: '#fff', font: '700 13px/1 system-ui, sans-serif', letterSpacing: '.04em', whiteSpace: 'nowrap', border: '1px solid rgba(255,255,255,.28)', boxShadow: '0 6px 18px rgba(0,0,0,.3)', transition: 'opacity .35s', willChange: 'transform' });
+      Object.assign(pin.style, { position: 'absolute', transform: 'translate(-50%, -100%)', padding: '7px 14px', borderRadius: '999px', background: 'rgba(23,25,28,.82)', color: '#F5F4F0', font: `600 ${Math.round(14 * hudText)}px/1 'Plus Jakarta Sans', system-ui, sans-serif`, letterSpacing: '.04em', whiteSpace: 'nowrap', border: '1px solid rgba(255,255,255,.28)', boxShadow: '0 6px 18px rgba(0,0,0,.3)', transition: 'opacity .35s', willChange: 'transform' });
       overlay.appendChild(pin);
       towers.push({ tower, L, g, cells, ghost, live, mats, hit, shell, ring, pin, pos, rot, fade: 1, glow: 0, lit: 0 });
     });

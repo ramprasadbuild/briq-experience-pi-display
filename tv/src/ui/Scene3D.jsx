@@ -15,7 +15,7 @@ export default function Scene3D({ towers, state, className }) {
   latest.current = state;
 
   useEffect(() => {
-    const sc = createScene(box.current, { interactive: false, maxDpr: 1, hudScale: 1 });
+    const sc = createScene(box.current, { interactive: false, maxDpr: 1, hudScale: 1.5 });
     // The site model shipped with the app (tv/public/models). Without it the scene generates towers from the inventory.
     sc.setModel(SITE_MODEL);
     scene.current = sc;

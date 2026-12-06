@@ -1,6 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { haversineKm, kmText } from '../format.js';
-import { decodeLine, filmChapter, filmSubtitle, sourceName } from '../locationFilm.js';
+import { decodeLine, filmChapter, filmSubtitle, placeRoad, sourceName } from '../locationFilm.js';
 import { dayRoute } from '../locationDay.js';
 import { mapView } from '../locationView.js';
 import { tripText,
@@ -56,6 +56,8 @@ export default function Location({ data, s, status }) {
   const view = mapView(places, filmIds, category, poi);
   const dayCoords = day ? dayRoute(day) : null;
   const focus = poi != null ? places[poi] ?? null : null;
+  // The road to the picked place, as the tablet draws it (the CRM's measured road, else an estimate).
+  const road = focus && !filmIds ? placeRoad(site, focus, haversineKm, kmText) : null;
   const live = !!status?.mapbox_token && navigator.onLine && !mapFailed;
   const overlays = !chapter && !full && !day;
   const areaPins = area ? areas.map((a) => ({ id: a.id, name: a.name, lat: a.lat, lng: a.lng, sub: roadText(a, site) })) : null;
@@ -69,7 +71,7 @@ export default function Location({ data, s, status }) {
           <Suspense fallback={<Schematic site={site} places={view.places} poi={view.poi} />}>
             <MapboxMap token={status.mapbox_token} site={site} places={places} poi={poi} is3d={!!s.is_3d} cam={chapter ? chapter.camera : day ? null : s.map_cam} onFail={() => setMapFailed(true)} category={category}
               routeKey={day ? String(day.step) : ''} frame={day ? (dayCoords.length ? dayCoords : day.to ? [[day.to.lng, day.to.lat]] : null) : null}
-              filmIds={filmIds} filmRoutes={day ? [dayCoords] : chapter ? places.filter((p) => filmIds.has(p.id) && p.route?.line && !p.route.failed).map((p) => decodeLine(p.route.line)) : null}
+              link={road} filmIds={filmIds} filmRoutes={day ? [dayCoords] : chapter ? places.filter((p) => filmIds.has(p.id) && p.route?.line && !p.route.failed).map((p) => decodeLine(p.route.line)) : null}
               radius={mode === 'nearby' && site ? radius : null} areas={areaPins} areaId={area?.id ?? null} changing={mode === 'changing'} logo={data.org?.logo_url ?? null} />
           </Suspense>
         ) : (
@@ -132,7 +134,7 @@ export default function Location({ data, s, status }) {
               {focus.upcoming ? `${(STAGES[focus.stage] ?? STAGES.planned).label}${focus.eta ? ` · due ${focus.eta}` : ''}` : vcat(focus.category).label}
             </div>
             <div className="nb-place-name">{focus.name}</div>
-            <div className="nb-place-facts">{focus.upcoming ? [focus.note, focus.by].filter(Boolean).join(' · ') : focus.distance ? `${focus.distance} from the project` : ''}</div>
+            <div className="nb-place-facts">{focus.upcoming ? [focus.note, focus.by].filter(Boolean).join(' · ') : road ? `${road.text} from the project` : focus.distance ? `${focus.distance} from the project` : ''}</div>
           </div>
         </div>
       ) : null}
@@ -248,7 +250,7 @@ function CompareCards({ site, name, sub, cfg, area, lens, places }) {
   return (
     <>
       <div className="nb-card nb-cmp left">
-        <div className="nb-kick" style={{ color: '#27306b' }}><i className="dot" style={{ background: '#27306b' }} />This project</div>
+        <div className="nb-kick" style={{ color: '#17191C' }}><i className="dot" style={{ background: '#17191C' }} />This project</div>
         <div className="nb-title">{name}</div>
         <div className="nb-sub">{sub}</div>
         {tabs}
@@ -288,21 +290,21 @@ function Schematic({ site, places, poi }) {
 
   return (
     <svg className="loc-schematic" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet">
-      <rect width={W} height={H} fill="#efe9df" />
+      <rect width={W} height={H} fill="#E6E4DE" />
       {site ? [1, 2, 5].map((km) => (
         <g key={km}>
-          <circle cx={ox} cy={oy} r={km * kmPx} fill="none" stroke="#b08a3e" strokeOpacity="0.55" strokeDasharray="6 10" strokeWidth="1.5" />
-          <text x={ox + km * kmPx * 0.707 + 8} y={oy - km * kmPx * 0.707} fill="#938d83" fontSize="20" fontFamily="Manrope, sans-serif">{km} km</text>
+          <circle cx={ox} cy={oy} r={km * kmPx} fill="none" stroke="#94690B" strokeOpacity="0.55" strokeDasharray="6 10" strokeWidth="1.5" />
+          <text x={ox + km * kmPx * 0.707 + 8} y={oy - km * kmPx * 0.707} fill="#737883" fontSize="20" fontFamily="'Plus Jakarta Sans', sans-serif">{km} km</text>
         </g>
       )) : null}
-      {site && focus ? (() => { const [a, b] = px(site); const [c, d] = px(focus); return <line x1={a} y1={b} x2={c} y2={d} stroke="#1d2433" strokeWidth="3" strokeDasharray="14 10" strokeLinecap="round" />; })() : null}
+      {site && focus ? (() => { const [a, b] = px(site); const [c, d] = px(focus); return <line x1={a} y1={b} x2={c} y2={d} stroke="#17191C" strokeWidth="3" strokeDasharray="14 10" strokeLinecap="round" />; })() : null}
       {places.map((p, i) => {
         const [x, y] = px(p);
         const on = poi === i;
         return (
           <g key={i} transform={`translate(${x} ${y})`} opacity={poi != null && !on ? 0.55 : 1}>
             <circle r={on ? 24 : 17} fill={p.upcoming ? '#fff' : p.color} stroke={p.upcoming ? p.color : '#fff'} strokeWidth="3" strokeDasharray={p.upcoming ? '5 4' : undefined} />
-            {on ? <g><rect x="32" y="-22" width={p.name.length * 13 + 28} height="44" rx="10" fill="#fbf8f2" /><text x="46" dy="8" fontSize="24" fill="#1d2433" fontFamily="Manrope, sans-serif">{p.name}</text></g> : null}
+            {on ? <g><rect x="32" y="-22" width={p.name.length * 13 + 28} height="44" rx="10" fill="#F5F4F0" /><text x="46" dy="8" fontSize="24" fill="#17191C" fontFamily="'Plus Jakarta Sans', sans-serif">{p.name}</text></g> : null}
           </g>
         );
       })}
@@ -310,9 +312,9 @@ function Schematic({ site, places, poi }) {
         const [x, y] = px(site);
         return (
           <g transform={`translate(${x} ${y})`}>
-            <circle r="30" fill="#27306b" opacity="0.18" />
-            <circle r="16" fill="#27306b" stroke="#fff" strokeWidth="4" />
-            <text y="-40" textAnchor="middle" fontSize="28" fill="#1d2433" fontFamily="Newsreader, serif">{site.name}</text>
+            <circle r="30" fill="#17191C" opacity="0.18" />
+            <circle r="16" fill="#17191C" stroke="#fff" strokeWidth="4" />
+            <text y="-40" textAnchor="middle" fontSize="28" fill="#17191C" fontFamily="'Plus Jakarta Sans', sans-serif" fontWeight="600">{site.name}</text>
           </g>
         );
       })() : null}

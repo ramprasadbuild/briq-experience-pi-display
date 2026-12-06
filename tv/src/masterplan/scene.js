@@ -110,7 +110,7 @@ function rng(seed) {
   return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-const CAR_COLORS = ['#f4f4f2', '#d9dbde', '#9aa0a6', '#3a3d42', '#1d1f22', '#b3261e', '#27508c', '#c9a45c'];
+const CAR_COLORS = ['#f4f4f2', '#d9dbde', '#9aa0a6', '#3a3d42', '#1d1f22', '#b3261e', '#27508c', '#B8862A'];
 const CAR = { length: 13, width: 6, height: 3, speed: 34 };   // model units, sized to the plan's painted roads (drawn wider than life)
 
 /** A car: a body with a darker cabin on top. Instance colour paints the body; the cabin stays dark. */
@@ -169,11 +169,11 @@ function skyDome(radius) {
 const PIN_CSS = `
 .mp-pins{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .mp-pin{position:absolute;left:0;top:0;transform-origin:50% 100%;display:flex;flex-direction:column;align-items:center;pointer-events:none;will-change:transform;transition:opacity .25s}
-.mp-pin b{pointer-events:auto;display:flex;align-items:center;gap:7px;height:30px;padding:0 13px 0 10px;border-radius:999px;font:500 12px/1 Jost,system-ui,-apple-system,Roboto,sans-serif;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap;color:#f3eee4;background:rgba(12,11,10,.82);border:1px solid rgba(255,255,255,.2);box-shadow:0 4px 14px rgba(0,0,0,.28)}
-.mp-pin b:before{content:"";width:7px;height:7px;border-radius:50%;background:#c9a45c}
+.mp-pin b{pointer-events:auto;display:flex;align-items:center;gap:7px;height:30px;padding:0 13px 0 10px;border-radius:999px;font:500 12px/1 'Plus Jakarta Sans',system-ui,-apple-system,Roboto,sans-serif;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap;color:#F5F4F0;background:rgba(23,25,28,.82);border:1px solid rgba(255,255,255,.2);box-shadow:0 4px 14px rgba(0,0,0,.28)}
+.mp-pin b:before{content:"";width:7px;height:7px;border-radius:50%;background:#B8862A}
 .mp-pin i{width:1px;height:22px;background:linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,0))}
-.mp-pin.on b{background:#c9a45c;border-color:#c9a45c;color:#14110c}
-.mp-pin.on b:before{background:#14110c}
+.mp-pin.on b{background:#94690B;border-color:#94690B;color:#FFFFFF}
+.mp-pin.on b:before{background:#FFFFFF}
 .mp-pin.off{opacity:0}
 .mp-pin.off b{pointer-events:none}
 `;

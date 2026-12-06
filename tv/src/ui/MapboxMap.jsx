@@ -12,8 +12,8 @@ import { STAGES, stageOf } from '../neighbourhood.js';
  * Loaded lazily and only when the box is online with a token; reports `onFail` (no tiles within
  * 12 s, style error) so the chapter can fall back to the offline schematic.
  */
-const SITE_INK = '#27306b';
-const INK = '#1d2433';
+const SITE_INK = '#17191C';
+const INK = '#17191C';
 const ICONS = {
   'briefcase': '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
   'book-open': '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
@@ -33,7 +33,7 @@ function pinSvg(color, icon, hollow) {
   const body = hollow
     ? `<path d="${TEAR}" fill="#fff" stroke="${color}" stroke-width="2.6" stroke-dasharray="4 3"/>`
     : `<path d="${TEAR}" fill="${color}" stroke="#fff" stroke-width="2.4"/>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="100" viewBox="0 0 40 50"><defs><filter id="s" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.6" flood-color="#141828" flood-opacity=".38"/></filter></defs><g filter="url(#s)">${body}</g><g transform="translate(12.2 11.7) scale(0.65)" fill="none" stroke="${hollow ? color : '#fff'}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${ICONS[icon] || ICONS.star}</g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="100" viewBox="0 0 40 50"><defs><filter id="s" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.6" flood-color="#17191C" flood-opacity=".38"/></filter></defs><g filter="url(#s)">${body}</g><g transform="translate(12.2 11.7) scale(0.65)" fill="none" stroke="${hollow ? color : '#fff'}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${ICONS[icon] || ICONS.star}</g></svg>`;
 }
 const imgId = (p) => `pin|${p.color}|${p.icon}|${p.upcoming ? 'u' : 'b'}`;
 const stageImg = (p) => `stage|${stageOf(p)}`;
@@ -61,7 +61,7 @@ function baseConfig(map, is3d) {
 }
 
 
-export default function MapboxMap({ token, site, places, poi, is3d, cam, onFail, filmIds, filmRoutes, category, routeKey = '', frame, radius = null, areas = null, areaId = null, changing = false, logo = null }) {
+export default function MapboxMap({ token, site, places, poi, is3d, cam, onFail, filmIds, filmRoutes, category, routeKey = '', frame, link = null, radius = null, areas = null, areaId = null, changing = false, logo = null }) {
   const el = useRef(null);
   const mapRef = useRef(null);
   const ready = useRef(false);
@@ -105,15 +105,17 @@ export default function MapboxMap({ token, site, places, poi, is3d, cam, onFail,
       clearTimeout(timer);
       baseConfig(map, false);
       map.addSource('ring', { type: 'geojson', data: EMPTY });
-      map.addLayer({ id: 'ring-fill', type: 'fill', source: 'ring', slot: 'middle', paint: { 'fill-color': '#fdf1e2', 'fill-opacity': 0.7 } });
-      map.addLayer({ id: 'ring-line', type: 'line', source: 'ring', paint: { 'line-color': '#b08a3e', 'line-width': 2 } });
+      map.addLayer({ id: 'ring-fill', type: 'fill', source: 'ring', slot: 'middle', paint: { 'fill-color': '#F5F4F0', 'fill-opacity': 0.7 } });
+      map.addLayer({ id: 'ring-line', type: 'line', source: 'ring', paint: { 'line-color': '#94690B', 'line-width': 2 } });
       map.addSource('cmp-ring', { type: 'geojson', data: EMPTY });
       map.addLayer({ id: 'cmp-ring', type: 'line', source: 'cmp-ring', paint: { 'line-color': '#8a8f9c', 'line-width': 1.5, 'line-dasharray': [3, 3] } });
       map.addSource('film-routes', { type: 'geojson', data: EMPTY });
       map.addLayer({ id: 'film-routes-casing', type: 'line', source: 'film-routes', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 9 } });
       map.addLayer({ id: 'film-routes', type: 'line', source: 'film-routes', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': SITE_INK, 'line-width': 5 } });
+      // The road to the picked place, as on the tablet: a white casing under the line so it reads on streets, parks and water.
       map.addSource('link', { type: 'geojson', data: EMPTY });
-      map.addLayer({ id: 'link', type: 'line', source: 'link', layout: { 'line-cap': 'round' }, paint: { 'line-color': INK, 'line-width': 3, 'line-opacity': 0.8, 'line-dasharray': [1.6, 1.4] } });
+      map.addLayer({ id: 'link-casing', type: 'line', source: 'link', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 10, 'line-opacity': 0.95 } });
+      map.addLayer({ id: 'link', type: 'line', source: 'link', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': SITE_INK, 'line-width': 6 } });
 
       const loads = [];
       const add = (id, svg) => {
@@ -163,10 +165,24 @@ export default function MapboxMap({ token, site, places, poi, is3d, cam, onFail,
       });
       map.setFilter('places', ['in', ['get', 'i'], ['literal', visible]]);
       map.setFilter('places-on', ['in', ['get', 'i'], ['literal', poi != null && visible.includes(poi) ? [poi] : []]]);
-      const p = poi != null ? places[poi] : null;
-      map.getSource('link')?.setData(site && p && !filmIds ? { type: 'Feature', geometry: { type: 'LineString', coordinates: [[site.lng, site.lat], [p.lng, p.lat]] } } : EMPTY);
     });
   }, [viewKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The road to the picked place and its "880 m · 9 min walk" tag at the middle.
+  const linkKey = link ? `${link.text}|${link.coords.length}|${link.coords[0]}|${link.coords[link.coords.length - 1]}` : '';
+  useEffect(() => {
+    whenLoaded((map) => {
+      extras.current.linkLabel?.remove(); extras.current.linkLabel = null;
+      const c = link?.coords;
+      map.getSource('link')?.setData(c?.length > 1 ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: c } } : EMPTY);
+      if (c?.length > 1) {
+        const d = document.createElement('div');
+        d.className = 'mb-route-label';
+        d.textContent = link.text;
+        extras.current.linkLabel = new mapboxgl.Marker({ element: d, occludedOpacity: 1 }).setLngLat(c[Math.floor(c.length / 2)]).addTo(map);
+      }
+    });
+  }, [linkKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Without a streamed camera (tablet idle), frame what the view is about.
   useEffect(() => {

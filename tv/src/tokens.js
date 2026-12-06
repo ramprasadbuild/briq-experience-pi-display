@@ -1,29 +1,33 @@
-// Kiosk design tokens — the controller's src/ui/xc.ts, verbatim values — plus the label/colour
+// BRIQS design tokens (Brand Kit) — the controller's src/ui/xc.ts, verbatim values — plus the label/colour
 // maps that hang off them (unit status, vicinity categories) and the branding rule. The same
 // colours are declared as CSS variables in styles.css for the stylesheets; `xc` is for SVG and
 // inline styles. Text formatters live in format.js.
 export const xc = {
-  bg: '#0b0a09',
-  bg2: '#141210',
-  glass: 'rgba(255,255,255,0.055)',
-  glass2: 'rgba(12,11,10,0.86)',
-  glassHi: 'rgba(255,255,255,0.10)',
-  line: 'rgba(255,255,255,0.12)',
-  lineGold: 'rgba(201,164,92,0.45)',
-  text: '#f3eee4',
-  textDim: '#c7bfb1',
-  textFaint: '#8a8276',
-  gold: '#c9a45c',
-  gold2: '#e2c483',
-  goldDim: 'rgba(201,164,92,0.16)',
-  onGold: '#14110c',
-  available: '#5fbf84',
-  hold: '#d9a24a',
+  bg: '#17191C', // Obsidian
+  bg2: '#1F2226', // Surface Raised
+  glass: 'rgba(245,244,240,0.05)',
+  glass2: 'rgba(23,25,28,0.86)',
+  glassHi: 'rgba(245,244,240,0.10)',
+  line: 'rgba(245,244,240,0.12)',
+  lineGold: 'rgba(148,105,11,0.55)',
+  text: '#F5F4F0', // Porcelain
+  textDim: '#A3A8B1', // Slate Muted
+  textFaint: '#737883', // Slate
+  gold: '#B8862A', // Gold Text: text, icons, strokes, markers on dark
+  gold2: '#B8862A',
+  goldFill: '#94690B', // BRIQS Gold: buttons, pills, badges (white text on it)
+  goldDim: 'rgba(184,134,42,0.16)',
+  onGold: '#FFFFFF',
+  sage: '#A9C5B8',
+  onSage: '#17191C',
+  // Unit status: a sage-hued green strong enough to read in grids, bars and dots (pure Sage reads grey there).
+  available: '#5FB98E',
+  hold: '#E8843A',
   sold: '#e06868',
   booked: '#4f83e6',
   blocked: '#9a7fd1',
   // Sold/booked when the builder hides Sold from buyers: a neutral, not a sales colour.
-  unavailable: '#7d7a74',
+  unavailable: '#737883',
   live: '#e0574f',
 };
 
@@ -38,7 +42,7 @@ export const VCAT = {
   dining: { label: 'Cafes & Dining', color: '#f08a4b' },
   fitness: { label: 'Fitness', color: '#3fb8b0' },
   infrastructure: { label: 'Infrastructure', color: '#4fc3d9' },
-  landmark: { label: 'Landmark', color: '#c9a45c' },
+  landmark: { label: 'Landmark', color: '#B8862A' },
 };
 export const vcat = (c) => VCAT[c ?? ''] ?? VCAT.work;
 

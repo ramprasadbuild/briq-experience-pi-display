@@ -18,15 +18,12 @@
     "diag": "node src/diag.js"
   },
   "dependencies": {
-    "@fontsource/manrope": "^5.3.0",
-    "@fontsource/newsreader": "^5.3.0",
+    "@fontsource/plus-jakarta-sans": "^5.3.0",
     "chrome-remote-interface": "^0.34.0",
     "qrcode": "^1.5.4",
     "ws": "^8.21.3"
   },
   "devDependencies": {
-    "@fontsource/jost": "^5.3.0",
-    "@fontsource/marcellus": "^5.3.0",
     "@google/model-viewer": "^4.3.1",
     "@photo-sphere-viewer/core": "^5.15.1",
     "@photo-sphere-viewer/markers-plugin": "^5.15.1",

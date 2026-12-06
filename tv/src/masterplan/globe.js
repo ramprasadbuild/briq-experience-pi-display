@@ -144,20 +144,20 @@ export function globePoint(lat, lng, r = 1) {
 }
 
 const CSS = `
-.gl-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none;font-family:Jost,system-ui,-apple-system,Roboto,sans-serif}
+.gl-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none;font-family:'Plus Jakarta Sans',system-ui,-apple-system,Roboto,sans-serif}
 .gl-vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(20,60,44,.0) 35%,rgba(2,8,6,.75) 100%)}
 .gl-pin{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-10px);opacity:0;transition:opacity .5s}
-.gl-dot{width:12px;height:12px;border-radius:50%;background:#c6e34c;box-shadow:0 0 0 0 rgba(198,227,76,.6);animation:gl-pulse 1.6s infinite}
+.gl-dot{width:12px;height:12px;border-radius:50%;background:#E0B04A;box-shadow:0 0 0 0 rgba(224,176,74,.6);animation:gl-pulse 1.6s infinite}
 .gl-name{margin-top:8px;color:#fff;font-weight:600;font-size:26px;letter-spacing:.02em;text-shadow:0 2px 10px rgba(0,0,0,.6)}
-.gl-sub{margin-top:3px;color:rgba(255,255,255,.75);font-size:11px;letter-spacing:.18em;text-transform:uppercase;text-shadow:0 1px 6px rgba(0,0,0,.7)}
-@keyframes gl-pulse{0%{box-shadow:0 0 0 0 rgba(198,227,76,.6)}100%{box-shadow:0 0 0 22px rgba(198,227,76,0)}}
+.gl-sub{margin-top:3px;color:rgba(255,255,255,.75);font-size:14px;letter-spacing:.18em;text-transform:uppercase;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+@keyframes gl-pulse{0%{box-shadow:0 0 0 0 rgba(224,176,74,.6)}100%{box-shadow:0 0 0 22px rgba(224,176,74,0)}}
 .gl-clouds{position:absolute;inset:-25%;opacity:0;will-change:transform,opacity}
 .gl-clouds i{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.95) 0%,rgba(250,252,250,.75) 38%,rgba(245,248,245,0) 70%)}
-.gl-city{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;opacity:0;white-space:nowrap;color:rgba(255,255,255,.88);font-size:12px;letter-spacing:.06em;text-shadow:0 1px 4px rgba(0,0,0,.85);will-change:transform,opacity}
+.gl-city{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;opacity:0;white-space:nowrap;color:rgba(255,255,255,.88);font-size:14px;letter-spacing:.06em;text-shadow:0 1px 4px rgba(0,0,0,.85);will-change:transform,opacity}
 .gl-city:before{content:"";width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 6px rgba(255,255,255,.8)}
 .gl-country{position:absolute;left:0;top:0;opacity:0;color:rgba(255,226,160,.95);font-size:30px;font-weight:600;letter-spacing:.42em;text-transform:uppercase;text-shadow:0 2px 12px rgba(0,0,0,.6);will-change:transform,opacity}
 .gl-wash{position:absolute;inset:0;background:#f6f8f5;opacity:0}
-.gl-wait{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:12px;opacity:0;transition:opacity .4s;color:#33413a;font-size:11px;letter-spacing:.26em;text-transform:uppercase}
+.gl-wait{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:12px;opacity:0;transition:opacity .4s;color:#33413a;font-size:13px;letter-spacing:.26em;text-transform:uppercase}
 .gl-bar{width:180px;height:3px;border-radius:2px;background:rgba(51,65,58,.18);overflow:hidden}
 .gl-bar b{display:block;height:100%;width:8%;background:#8aa53a;transition:width .3s}
 `;
