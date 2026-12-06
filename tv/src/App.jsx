@@ -9,7 +9,7 @@ import { hostBridge, toHost } from './host.js';
 import { initialView, viewReducer } from './kioskState.js';
 import Brochure from './screens/Brochure.jsx';
 import Home from './screens/Home.jsx';
-import Idle from './screens/Idle.jsx';
+import Idle, { connectPin } from './screens/Idle.jsx';
 import Inventory from './screens/Inventory.jsx';
 import Location from './screens/Location.jsx';
 import MasterPlan from './screens/MasterPlan.jsx';
@@ -93,6 +93,7 @@ export default function App() {
             <div className="signage-qr">
               <img src={status.qr_data_uri} alt="Connect a tablet" />
               <span>Scan to connect</span>
+              {connectPin(status.device_id) ? <span className="signage-pin">PIN {connectPin(status.device_id)}</span> : null}
             </div>
           ) : null}
         </>

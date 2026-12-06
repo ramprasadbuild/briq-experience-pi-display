@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { clamp } from '../format.js';
 import { originalUrl } from '../project.js';
-import { ChapterHead, Counter, Empty, Pill } from '../ui/Chrome.jsx';
+import { ChapterHead, Empty, Pill } from '../ui/Chrome.jsx';
 import './Renders.css';
 
 /**
@@ -55,7 +55,8 @@ export default function Renders({ data, s, meta }) {
   const zoom = clamp(Number(s.zoom) || 1, 1, 3);
   const px = clamp(Number(s.pan_x) || 0, -1, 1) * 100;
   const py = clamp(Number(s.pan_y) || 0, -1, 1) * 100;
-  const caption = captionFor(originalUrl(data, gallery[index]), index);
+  // The render's own name (from its uploaded file, via gallery_titles), never "Original" or a number.
+  const caption = renderTitle(data, gallery, index);
   const marks = Array.isArray(s.marks) ? s.marks.filter((m) => Array.isArray(m) && m.length >= 2) : [];
   const aspect = aspects[gallery[index]];
   const near = (i) => Math.abs(i - index) <= 1 || (index === 0 && i === total - 1) || (index === total - 1 && i === 0);
@@ -100,13 +101,11 @@ export default function Renders({ data, s, meta }) {
       <div className="rn-shade-top" />
       <div className="rn-shade" />
 
-      <ChapterHead data={data} meta={meta} />
-      <div className="rn-caption">
-        {s.playing ? <Pill icon="play" on>Slideshow</Pill> : null}
-        <Pill>{caption}</Pill>
-      </div>
-
-      <Counter className="rn-counter" current={index + 1} total={total} />
+      {/* Top: the project's name and the render's name ("Swimming Pool"). */}
+      <ChapterHead data={data}>
+        {caption ? <div className="chapter-crumb"><span className="chapter-name">{caption.toUpperCase()}</span></div> : null}
+      </ChapterHead>
+      {s.playing ? <div className="rn-caption"><Pill icon="play" on>Slideshow</Pill></div> : null}
       {zoom > 1.001 ? <div className="pill rn-zoom">{Math.round(zoom * 100)}%</div> : null}
 
       <div className="rn-strip">
@@ -128,17 +127,27 @@ function strokePoints(stroke, aspect) {
   return out.join(' ');
 }
 
-/** A caption from the original file name ("hero-dusk.jpg" → "Hero Dusk"), like the tablet. */
-function captionFor(src, i) {
+/** gallery_titles[index] from the payload, else a name read from the URL, else nothing. */
+function renderTitle(data, gallery, index) {
+  const t = data.gallery_titles?.[index];
+  if (typeof t === 'string' && t.trim()) return t.trim();
+  return captionFor(originalUrl(data, gallery[index]));
+}
+
+/** Words that are storage or export noise, not a render's name. */
+const NOISE = new Set(['original', 'photo', 'final', 'copy', 'render', 'image', 'img']);
+
+/** A caption from the file name ("02-hero-dusk.jpg" → "Hero Dusk"); null when it says nothing. */
+function captionFor(src) {
   try {
     const name = decodeURIComponent(String(src).split('?')[0].split('/').pop() ?? '').replace(/\.[a-z0-9]+$/i, '');
     const words = name.replace(/^[a-z0-9]+-cam-\d+-/i, '').replace(/[-_]+/g, ' ').trim();
-    const meaningful = words.split(' ').filter((w) => /^[a-z]{3,}$/i.test(w) && w.toLowerCase() !== 'photo');
+    const meaningful = words.split(' ').filter((w) => /^[a-z]{3,}$/i.test(w) && !NOISE.has(w.toLowerCase()));
     if (meaningful.length > 0 && meaningful.length >= words.split(' ').length / 2) {
       return meaningful.join(' ').replace(/\b\w/g, (c) => c.toUpperCase()).slice(0, 32);
     }
   } catch {
     // fall through
   }
-  return `Render ${i + 1}`;
+  return null;
 }

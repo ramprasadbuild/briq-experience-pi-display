@@ -19,8 +19,11 @@ export default function Idle({ status, connected }) {
   const syncing = sync.state === 'syncing';
   const address = status.lan_addresses?.[0];
   const code = status.pairing_code ? String(status.pairing_code) : null;
+  const pin = status.claimed ? connectPin(status.device_id) : null;
   const orgName = status.org?.name || null;
   const orgLogo = status.org?.logo_url || null;
+  // Before the first heartbeat answers we don't know yet: "OFFLINE" there reads as broken.
+  const connecting = !status.online && !status.last_heartbeat_at && !status.last_error;
 
   return (
     <div className="idle">
@@ -33,8 +36,8 @@ export default function Idle({ status, connected }) {
           {orgName ? <>{orgName} <span>Experience Center</span></> : NEUTRAL_BRAND}
         </div>
         <div className="idle-net">
-          <span className={`dot ${status.online ? 'dot-good' : ''}`} />
-          <span>{status.online ? 'ONLINE' : 'OFFLINE'}</span>
+          <span className={`dot ${status.online ? 'dot-good' : connecting ? 'dot-wait' : ''}`} />
+          <span>{status.online ? 'ONLINE' : connecting ? 'CONNECTING' : 'OFFLINE'}</span>
           {address ? <span className="idle-addr">{address}:{status.port}</span> : null}
         </div>
       </header>
@@ -47,9 +50,14 @@ export default function Idle({ status, connected }) {
               <h1 className="idle-name">{status.name || 'Showroom TV'}</h1>
               <p className="idle-sub">
                 {projects.length
-                  ? 'Ready to present. Scan the code from Devices on a new tablet, then open a project and tap Present.'
+                  ? <>No tablet connected. Scan the QR, or enter this PIN in <b>Showroom TVs → Pair a TV</b>.</>
                   : 'Paired. Content will appear here once a project is assigned and downloaded.'}
               </p>
+              {pin ? (
+                <div className="idle-code" aria-label="TV PIN">
+                  {pin.split('').map((d, i) => <span key={i}>{d}</span>)}
+                </div>
+              ) : null}
             </>
           ) : code ? (
             <>
@@ -74,7 +82,7 @@ export default function Idle({ status, connected }) {
         {status.qr_data_uri ? (
           <section className="idle-qr">
             <img src={status.qr_data_uri} alt={status.claimed ? 'Connect a tablet' : 'Pairing QR'} />
-            {status.claimed ? <div className="idle-qr-caption">Scan to connect a tablet</div> : orgName ? <div className="idle-qr-caption">{orgName}</div> : null}
+            {status.claimed ? <div className="idle-qr-caption">Connect a tablet</div> : orgName ? <div className="idle-qr-caption">{orgName}</div> : null}
           </section>
         ) : null}
       </main>
@@ -101,7 +109,7 @@ export default function Idle({ status, connected }) {
             <div className="kicker idle-projects-kick">On this TV</div>
             {projects.slice(0, 4).map((p) => (
               <div key={p.slug} className="idle-project">
-                {p.hero_image ? <img src={p.hero_image} alt="" /> : <div className="idle-project-ph" />}
+                {p.hero_image ? <img src={p.hero_image} alt="" /> : <div className="idle-project-ph">{initials(p.name)}</div>}
                 <div>
                   <div className="idle-project-name">{p.name}</div>
                   <div className="idle-project-meta">VERSION {p.version ?? '—'}</div>
@@ -121,10 +129,21 @@ export default function Idle({ status, connected }) {
   );
 }
 
+/** The PIN a tablet types to connect to this (already paired) TV: its device number, 4+ digits. */
+export function connectPin(deviceId) {
+  if (deviceId == null || deviceId === '') return null;
+  return String(deviceId).padStart(4, '0');
+}
+
 function emptyReason(status) {
   if (status.content_unavailable) return 'The content service isn’t available yet. This TV checks again automatically and will download projects as soon as it is.';
   if (status.sync?.state === 'error' && status.sync.error) return `The last download didn’t finish (${status.sync.error}). It will retry automatically.`;
   if (!status.online) return 'This TV is offline and has no downloaded projects.';
   if (!status.claimed) return 'Pair this TV, then assign a project to it in the CRM.';
   return 'Assign a project to this TV in the CRM. It will download here automatically.';
+}
+
+/** Monogram for a project without a hero image: first letters of the first two words. */
+export function initials(name) {
+  return String(name || '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '—';
 }
