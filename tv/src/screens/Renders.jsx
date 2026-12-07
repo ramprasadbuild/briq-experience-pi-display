@@ -13,14 +13,10 @@ import './Renders.css';
  * of the picture itself, drawn in an SVG that is fitted and transformed exactly like the image, so
  * a mark sits on the same spot of the render as on the tablet.
  *
- * The render fills the whole screen. One that is close to the screen's shape (a 16:9 render on a
- * 16:9 TV) is covered edge to edge; a very different shape (a portrait plan) is contained, so
- * nothing important is cropped away.
+ * The render fills the screen, with no thumbnail strip. Every render is contained, never cropped:
+ * a 16:9 render still meets all four edges of a 16:9 TV, and a plan or masterplan of another shape
+ * keeps its edges (labels, scale bars) with dark bands beside it.
  */
-
-// A render whose shape is within this band of the screen's is covered (at most ~18% cropped).
-const FILL_MIN = 0.82;
-const FILL_MAX = 1.22;
 
 // Images already asked to decode, kept so the browser doesn't drop them before they're shown.
 const predecoded = new Map();
@@ -36,8 +32,6 @@ function predecode(src) {
 
 export default function Renders({ data, s, meta }) {
   const gallery = data.gallery ?? [];
-  // Whether each render is close enough to the screen's shape to fill it, learned as images load.
-  const [fills, setFills] = useState({});
   // Each loaded render's height / width, for the marks overlay.
   const [aspects, setAspects] = useState({});
   const total = gallery.length;
@@ -64,15 +58,8 @@ export default function Renders({ data, s, meta }) {
   const onLoad = (src, e) => {
     const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
     if (!w || !h) return;
-    const ratio = (w / h) / (window.innerWidth / window.innerHeight);
-    const fill = ratio >= FILL_MIN && ratio <= FILL_MAX;
-    setFills((f) => (f[src] === fill ? f : { ...f, [src]: fill }));
     setAspects((a) => (a[src] === h / w ? a : { ...a, [src]: h / w }));
   };
-
-  // Thumbnail strip: a window of up to 9 around the current image.
-  const start = clamp(index - 4, 0, Math.max(0, total - 9));
-  const thumbs = gallery.slice(start, start + 9).map((src, k) => ({ src, i: start + k }));
 
   return (
     <div className="rn">
@@ -80,7 +67,7 @@ export default function Renders({ data, s, meta }) {
         {gallery.map((src, i) => (near(i) ? (
           <img
             key={i}
-            className={`rn-img ${fills[src] ? 'fill' : ''} ${i === index ? 'on' : ''}`}
+            className={`rn-img ${i === index ? 'on' : ''}`}
             src={src}
             alt=""
             onLoad={(e) => onLoad(src, e)}
@@ -91,7 +78,7 @@ export default function Renders({ data, s, meta }) {
           <svg
             className="rn-marks"
             viewBox={`0 0 1000 ${1000 * aspect}`}
-            preserveAspectRatio={fills[gallery[index]] ? 'xMidYMid slice' : 'xMidYMid meet'}
+            preserveAspectRatio="xMidYMid meet"
             style={{ transform: `translate(${px}%, ${py}%) scale(${zoom})` }}
           >
             {marks.map((m, i) => <polyline key={i} points={strokePoints(m, aspect)} />)}
@@ -108,11 +95,6 @@ export default function Renders({ data, s, meta }) {
       {s.playing ? <div className="rn-caption"><Pill icon="play" on>Slideshow</Pill></div> : null}
       {zoom > 1.001 ? <div className="pill rn-zoom">{Math.round(zoom * 100)}%</div> : null}
 
-      <div className="rn-strip">
-        {thumbs.map(({ src, i }) => (
-          <div key={i} className={`rn-thumb ${i === index ? 'on' : ''}`}><img src={src} alt="" loading="lazy" /></div>
-        ))}
-      </div>
     </div>
   );
 }
