@@ -166,12 +166,7 @@
 .tvw-view.before { opacity: 0; transform: translateX(-5%); }
 .tvw-view.after { opacity: 0; transform: translateX(5%); }
 .tvw-view.on { opacity: 1; transform: none; }
-.tvw-bar { position: absolute; left: 0; right: 0; bottom: 2rem; z-index: 5; display: flex; justify-content: center; align-items: center; gap: 1.4rem; opacity: 0; animation: tvw-fade 500ms ease-out 1000ms forwards; }
-.tvw-sides { display: flex; padding: 0.25rem; border-radius: 999px; background: rgba(23,25,28,0.86); border: 1px solid rgba(245,244,240,0.12); }
-.tvw-sides span { padding: 0.45rem 1.2rem; border-radius: 999px; color: var(--textDim); font-size: 1.15rem; letter-spacing: 0.12em; text-transform: uppercase; transition: background 300ms, color 300ms; }
-.tvw-sides span.on { background: var(--goldFill, #94690B); color: #fff; }
-.tvw-legend { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1.1rem; border-radius: 999px; background: rgba(23,25,28,0.86); color: var(--text); font-size: 1.25rem; }
-.tvw-legend i { width: 0.8rem; height: 0.8rem; border-radius: 0.15rem; display: inline-block; margin-left: 0.6rem; }
-.tvw-legend i:first-child { margin-left: 0; }
-.tvw-legend b { font-weight: 600; margin-right: 0.3rem; }
 
+
+/* Aerial, 2D still (the tablet's toggle): zooms into the opened tower like the turn does. */
+.inv-a2d { position: absolute; inset: 0; transform-origin: 50% 50%; transition: transform 750ms cubic-bezier(.45,0,.25,1); }

@@ -8,6 +8,7 @@ import { STATUS_LABEL, statusColor, xc } from '../tokens.js';
 import { forBuyers, legendStatuses, UNAVAILABLE, withUnitStatuses } from '../unitStatus.js';
 import { exploreTab } from '../unitExplore.js';
 import { towerViewsFor } from '../towerViews.js';
+import { aerial2dFor, centerOf } from '../aerial2d.js';
 import { balconyView } from '../balconyView.js';
 import { Empty, Kicker } from '../ui/Chrome.jsx';
 import HotspotImage from '../ui/HotspotImage.jsx';
@@ -87,6 +88,8 @@ function useInventory(rawData, s) {
   const elevation = pack?.elevations?.[String(tower.id)] ?? null;
   // The tower's four 2D sides with a section per flat (only the QA TV project's first tower has them).
   const towerViews = level === 'tower' ? towerViewsFor(data, towers, tower) : null;
+  // The tablet's 2D toggle: the aerial still in place of the 360° turn (QA Test only).
+  const aerial2d = s.aerial_2d === true ? aerial2dFor(data, towers) : null;
   const plate = floorPlateFor(pack, tower.id, floorNo);
   const unitRender = unit ? pack?.units?.[unit.bhk ?? ''] ?? null : null;
   const modes = unitRender?.model ? ['standard', 'sqft', 'sqm', '3d'] : ['standard', 'sqft', 'sqm'];
@@ -115,7 +118,7 @@ function useInventory(rawData, s) {
 
   return {
     data, s, towers, pack, tower, unit, tip, level, cfg, towerUnits, shown, floorNo, floorUnits, cfgOf, totals,
-    elevation, towerViews, plate, unitRender, modes, mode, isOn, compare, showDetails, compareInPanel, use3d, statuses, isDimmed, hideSold, orbit,
+    elevation, towerViews, aerial2d, plate, unitRender, modes, mode, isOn, compare, showDetails, compareInPanel, use3d, statuses, isDimmed, hideSold, orbit,
   };
 }
 
@@ -130,7 +133,9 @@ export default function Inventory({ data, s, meta }) {
 
   // 360° aerial: the turn behind the aerial and the tower level; the tapped tower stays zoomed in
   // as the tower level's backdrop, its floors beside it.
-  const orbitOn = !!inv.orbit && (level === 'aerial' || level === 'tower');
+  // The 2D still takes the turn's place, and stays behind a tower's 2D sides so it zooms into the tower.
+  const twoD = !!inv.aerial2d && (level === 'aerial' || (level === 'tower' && !!inv.towerViews));
+  const orbitOn = !!inv.orbit && !twoD && (level === 'aerial' || level === 'tower');
   const orbitStage = orbitOn ? (
     <Orbit
       data={inv.orbit}
@@ -148,7 +153,7 @@ export default function Inventory({ data, s, meta }) {
 
   return (
     <div className="inv">
-      {orbitStage}
+      {twoD ? <Aerial2DStage inv={inv} /> : orbitStage}
       {/* 2D sides: the turn zooms into the tower, then this ground fades in and the side flips in over it. */}
       {inv.towerViews ? <div key={String(tower.id)} className="tvw-backdrop" /> : null}
       {/* A tower's elevation render fills the whole screen; the other levels keep their margins for the strips and panels beside the image. */}
@@ -407,8 +412,8 @@ function AerialView({ inv }) {
     </div>
   );
 
-  if (inv.orbit) {
-    // The 360° turn is drawn behind (Inventory); only the project card sits over it.
+  if (inv.orbit || inv.aerial2d) {
+    // The 360° turn (or the 2D still) is drawn behind (Inventory); only the project card sits over it.
     return <div className="inv-aerial"><div className="inv-aerial-card">{projectCard}</div></div>;
   }
   if (!pack?.aerial) {
@@ -489,7 +494,6 @@ function TowerViews({ inv }) {
   const { towerViews: views, shown, isOn, s, tower } = inv;
   const n = views.length;
   const index = (((Number(s.tower_view) || 0) % n) + n) % n;
-  const avail = shown.filter((u) => u.status === 'available').length;
   return (
     <div key={String(tower.id)} className="tvw">
       <div className="tvw-flip">
@@ -514,15 +518,37 @@ function TowerViews({ inv }) {
           );
         })}
       </div>
-      <div className="tvw-bar">
-        <div className="tvw-sides">
-          {views.map((v, i) => <span key={v.key} className={i === index ? 'on' : ''}>{v.label}</span>)}
-        </div>
-        <div className="tvw-legend">
-          <i style={{ background: statusColor('available') }} />Available <b>{avail}</b>
-          <i style={{ background: statusColor('sold') }} />Not available <b>{shown.length - avail}</b>
-        </div>
-      </div>
+    </div>
+  );
+}
+
+// ---- Aerial, 2D still: the tablet's toggle; zooms into the tower the presenter opens -----------
+
+const A2D_ZOOM = 2.4;
+
+function Aerial2DStage({ inv }) {
+  const { aerial2d: a, level, tower } = inv;
+  const focus = level === 'tower' ? a.towers.find((x) => sameId(x.tower.id, tower.id)) ?? null : null;
+  // Zooming back out needs the tower it zoomed into.
+  const last = useRef(focus);
+  if (focus) last.current = focus;
+  const [W, H] = [window.innerWidth, window.innerHeight];
+  const [iw, ih] = a.size;
+  const sc = Math.max(W / iw, H / ih);
+  const [px, py] = last.current ? centerOf(last.current.points) : [iw / 2, ih / 2];
+  const cx = (W - iw * sc) / 2 + px * sc;
+  const cy = (H - ih * sc) / 2 + py * sc;
+  const transform = focus ? `translate(${-A2D_ZOOM * (cx - W / 2)}px, ${-A2D_ZOOM * (cy - H / 2)}px) scale(${A2D_ZOOM})` : 'none';
+  return (
+    <div className="inv-a2d" style={{ transform }}>
+      <HotspotImage
+        className="inv-fill"
+        cover
+        src={a.image}
+        size={a.size}
+        hotspots={a.towers.map((x, i) => ({ id: String(i), points: x.points, color: xc.available, selected: !!focus && sameId(focus.tower.id, x.tower.id) }))}
+        pins={level === 'aerial' ? a.towers.map((x) => ({ x: x.label[0], y: x.label[1], title: x.tower.name, sub: `${x.tower.available} of ${x.tower.total} available` })) : []}
+      />
     </div>
   );
 }
