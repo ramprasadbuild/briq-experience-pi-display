@@ -1,6 +1,6 @@
 // Tower level · 2D facade views (the tablet's src/renders/towerViews.ts, same geometry and maths):
 // four renders of one tower with a section per flat — one row per floor, one column per position.
-// Bundled for now and attached to the first tower of the QA TV project.
+// Bundled for now and attached to every tower of the QA Test project.
 import geometry from './demo/tower-views.json';
 
 const BASE = `${import.meta.env.BASE_URL}demo/tower-views/`;
@@ -15,11 +15,12 @@ function lerpQuad(q, s, t) {
   return [top[0] + (bot[0] - top[0]) * t, top[1] + (bot[1] - top[1]) * t];
 }
 
-export function facadeShapes(g, units) {
+export function facadeShapes(g, units, totalFloors) {
   if (!units.length) return {};
-  const floors = [...new Set(units.map((u) => Number(u.floor)))].sort((a, b) => a - b);
-  const lo = floors[0];
-  const rows = floors[floors.length - 1] - lo + 1;
+  // Rows follow the tower's real storeys (floor 1 at the bottom), so a flat sits at its true height.
+  const top = Math.max(Number(totalFloors) || 0, ...units.map((u) => Number(u.floor)));
+  const lo = Math.min(1, ...units.map((u) => Number(u.floor)));
+  const rows = top - lo + 1;
   const byFloor = new Map();
   for (const u of units) { const f = Number(u.floor); if (!byFloor.has(f)) byFloor.set(f, []); byFloor.get(f).push(u); }
   const cols = Math.max(...[...byFloor.values()].map((us) => us.length));
@@ -43,6 +44,6 @@ export function facadeShapes(g, units) {
 
 /** The four sides of `tower` ({key, label, image, size, units}), or null when it has none. */
 export function towerViewsFor(data, towers, tower) {
-  if (!tower || !isTowerViewsProject(data) || String(towers[0]?.id) !== String(tower.id)) return null;
-  return geometry.views.map((v) => ({ key: v.key, label: v.label, image: `${BASE}${v.file}`, size: v.size, units: facadeShapes(v, tower.units ?? []) }));
+  if (!tower || !isTowerViewsProject(data) || !towers.some((t) => String(t.id) === String(tower.id))) return null;
+  return geometry.views.map((v) => ({ key: v.key, label: v.label, image: `${BASE}${v.file}`, size: v.size, units: facadeShapes(v, tower.units ?? [], tower.total_floors) }));
 }
