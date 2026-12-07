@@ -7,7 +7,7 @@ import './HotspotImage.css';
  * inside the box and an SVG of exactly the same size uses the image's own pixel coordinates as its
  * viewBox, so shapes traced once against the source line up at 1080p and 4K alike.
  */
-export default function HotspotImage({ src, size, hotspots = [], pins = [], idleOpacity = 0.28, className = '', style }) {
+export default function HotspotImage({ src, size, hotspots = [], pins = [], idleOpacity = 0.28, className = '', style, cover = false }) {
   const ref = useRef(null);
   const [box, setBox] = useState(null);
 
@@ -22,7 +22,8 @@ export default function HotspotImage({ src, size, hotspots = [], pins = [], idle
   }, []);
 
   const [iw, ih] = size ?? [1, 1];
-  const scale = box ? Math.min(box.w / iw, box.h / ih) : 0;
+  // contain by default; `cover` fills the box edge to edge (the wrap clips the overflow).
+  const scale = box ? (cover ? Math.max : Math.min)(box.w / iw, box.h / ih) : 0;
   const frame = box && scale > 0
     ? { left: (box.w - iw * scale) / 2, top: (box.h - ih * scale) / 2, width: iw * scale, height: ih * scale }
     : null;

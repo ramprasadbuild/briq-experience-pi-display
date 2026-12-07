@@ -152,7 +152,7 @@ export default function Inventory({ data, s, meta }) {
       {/* 2D sides: the turn zooms into the tower, then this ground fades in and the side flips in over it. */}
       {inv.towerViews ? <div key={String(tower.id)} className="tvw-backdrop" /> : null}
       {/* A tower's elevation render fills the whole screen; the other levels keep their margins for the strips and panels beside the image. */}
-      {level === 'aerial' ? main : <div className={`inv-stage${level === 'tower' && inv.elevation && !orbitOn ? ' full' : ''}${level === 'tower' && orbitOn && !inv.towerViews ? ' orbit-side' : ''}`}>{main}</div>}
+      {level === 'aerial' ? main : <div className={`inv-stage${level === 'tower' && ((inv.elevation && !orbitOn) || inv.towerViews) ? ' full' : ''}${level === 'tower' && orbitOn && !inv.towerViews ? ' orbit-side' : ''}`}>{main}</div>}
 
       <div className="inv-crumbs">
         {data.org?.logo_url ? <img className="inv-logo" src={data.org.logo_url} alt="" /> : null}
@@ -161,7 +161,8 @@ export default function Inventory({ data, s, meta }) {
         {(level === 'floor' || level === 'unit') && floorNo != null ? <Crumb on={level === 'floor'}>{`Floor ${floorNo}`}</Crumb> : null}
         {level === 'unit' && unit ? <Crumb on>{`Apartment ${unit.unit_no}`}</Crumb> : null}
       </div>
-      {meta ? <div className="inv-chapter"><span>{meta.no}</span>{meta.name.toUpperCase()}</div> : null}
+      {/* The single-tower 2D sides fill the screen, so the chapter label stays off them. */}
+      {meta && !inv.towerViews ? <div className="inv-chapter"><span>{meta.no}</span>{meta.name.toUpperCase()}</div> : null}
 
       {tip && level === 'tower' ? (
         <div className="glass-panel inv-tooltip">
@@ -501,6 +502,7 @@ function TowerViews({ inv }) {
             <HotspotImage
               key={v.key}
               className={`tvw-view ${d === 0 ? 'on' : d < 0 ? 'before' : 'after'}`}
+              cover
               src={v.image}
               size={v.size}
               idleOpacity={0.36}
