@@ -116,9 +116,9 @@ export default function Location({ data, s, status }) {
       {overlays && !mode && cats.length > 1 ? (
         <div className="nb-card nb-chips">
           {cats.map(([key, n]) => (
-            <div key={key} className={`nb-chip ${category === key ? 'on' : ''}`} style={category === key ? { background: mapcat(key).color } : undefined}>
-              <i style={{ background: category === key ? '#fff' : mapcat(key).color }} />
-              <span>{vcat(key).label.toUpperCase()}</span><em>{n}</em>
+            <div key={key} className={`nb-chip ${category === key ? 'on' : ''}`}>
+              <i style={{ background: mapcat(key).color }} />
+              <span>{vcat(key).label}</span><em>{n}</em>
             </div>
           ))}
         </div>
@@ -250,14 +250,14 @@ function CompareCards({ site, name, sub, cfg, area, lens, places }) {
   return (
     <>
       <div className="nb-card nb-cmp left">
-        <div className="nb-kick" style={{ color: '#17191C' }}><i className="dot" style={{ background: '#17191C' }} />This project</div>
+        <div className="nb-kick" style={{ color: 'var(--text)' }}><i className="dot" style={{ background: '#17191C', boxShadow: '0 0 0 1px var(--text)' }} />This project</div>
         <div className="nb-title">{name}</div>
         <div className="nb-sub">{sub}</div>
         {tabs}
         <CompareBody sections={sides.project} />
       </div>
       <div className="nb-card nb-cmp right">
-        <div className="nb-kick" style={{ color: '#c0392b' }}><i className="dot" style={{ background: '#c0392b' }} />Compare with</div>
+        <div className="nb-kick" style={{ color: '#e06868' }}><i className="dot" style={{ background: '#e06868' }} />Compare with</div>
         <div className="nb-title">{area.name}</div>
         <div className="nb-sub">{[area.sub, `${roadText(area, site)} from the project`].filter(Boolean).join(' · ')}</div>
         {tabs}
