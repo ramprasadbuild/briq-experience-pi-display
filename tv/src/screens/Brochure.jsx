@@ -2,14 +2,17 @@ import * as pdfjs from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { clamp } from '../format.js';
-import { ChapterHead, Counter, Empty, Loading } from '../ui/Chrome.jsx';
+import { ChapterHead, Empty, Loading } from '../ui/Chrome.jsx';
 import './Brochure.css';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 const PDF_DATA = `${import.meta.env.BASE_URL}pdfjs/`;
 const MAX_CANVAS = 8192;
 
-/** Chapter 03 · Brochure — PDF.js (bundled) following `brochure` {page, zoom}. */
+/**
+ * Chapter 03 · Brochure — PDF.js (bundled) following `brochure` {page, zoom}. The page fills the
+ * screen: no chapter heading, page counter or zoom readout (the tablet is the remote).
+ */
 export default function Brochure({ data, s, meta }) {
   const url = data.brochure_url;
   const [doc, setDoc] = useState(null);
@@ -41,11 +44,6 @@ export default function Brochure({ data, s, meta }) {
     <div className="br">
       <div className="br-body">
         <div className="br-view">{doc ? <PageCanvas doc={doc} page={page} zoom={zoom} /> : null}</div>
-      </div>
-      <ChapterHead data={data} meta={meta} />
-      <div className="br-bar">
-        <Counter current={page} total={Math.max(total, 1)} />
-        <div className="pill">{Math.round(zoom * 100)}%</div>
       </div>
       {!doc && !error ? <Loading label="Opening brochure" /> : null}
       {error ? <Empty title="This brochure can’t be shown">{error}</Empty> : null}
