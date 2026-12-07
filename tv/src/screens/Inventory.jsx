@@ -8,6 +8,7 @@ import { STATUS_LABEL, statusColor, xc } from '../tokens.js';
 import { forBuyers, legendStatuses, UNAVAILABLE, withUnitStatuses } from '../unitStatus.js';
 import { exploreTab } from '../unitExplore.js';
 import { towerViewsFor } from '../towerViews.js';
+import { floorFlats, floorViewFor } from '../floorViews.js';
 import { aerial2dFor, centerOf } from '../aerial2d.js';
 import { balconyView } from '../balconyView.js';
 import { Empty, Kicker } from '../ui/Chrome.jsx';
@@ -91,6 +92,8 @@ function useInventory(rawData, s) {
   // The tablet's 2D toggle: the aerial still in place of the 360° turn (QA Test only).
   const aerial2d = s.aerial_2d === true ? aerial2dFor(data, towers) : null;
   const plate = floorPlateFor(pack, tower.id, floorNo);
+  // The tower's 3D floor render and single-flat plans (QA Test only): the floor, then the picked home's plan.
+  const floorView = level === 'floor' || level === 'unit' ? floorViewFor(data, towers, tower) : null;
   const unitRender = unit ? pack?.units?.[unit.bhk ?? ''] ?? null : null;
   const modes = unitRender?.model ? ['standard', 'sqft', 'sqm', '3d'] : ['standard', 'sqft', 'sqm'];
   const mode = modes.includes(s.unit_mode) ? s.unit_mode : 'standard';
@@ -118,7 +121,7 @@ function useInventory(rawData, s) {
 
   return {
     data, s, towers, pack, tower, unit, tip, level, cfg, towerUnits, shown, floorNo, floorUnits, cfgOf, totals,
-    elevation, towerViews, aerial2d, plate, unitRender, modes, mode, isOn, compare, showDetails, compareInPanel, use3d, statuses, isDimmed, hideSold, orbit,
+    elevation, towerViews, floorView, aerial2d, plate, unitRender, modes, mode, isOn, compare, showDetails, compareInPanel, use3d, statuses, isDimmed, hideSold, orbit,
   };
 }
 
@@ -148,7 +151,7 @@ export default function Inventory({ data, s, meta }) {
 
   const main = level === 'aerial' ? <AerialView inv={inv} />
     : level === 'tower' ? <TowerView inv={inv} />
-      : level === 'floor' ? <FloorView inv={inv} />
+      : level === 'floor' ? (inv.floorView ? <FloorViews inv={inv} /> : <FloorView inv={inv} />)
         : <UnitView inv={inv} />;
 
   return (
@@ -157,7 +160,7 @@ export default function Inventory({ data, s, meta }) {
       {/* 2D sides: the turn zooms into the tower, then this ground fades in and the side flips in over it. */}
       {inv.towerViews ? <div key={String(tower.id)} className="tvw-backdrop" /> : null}
       {/* A tower's elevation render fills the whole screen; the other levels keep their margins for the strips and panels beside the image. */}
-      {level === 'aerial' ? main : <div className={`inv-stage${level === 'tower' && ((inv.elevation && !orbitOn) || inv.towerViews) ? ' full' : ''}${level === 'tower' && orbitOn && !inv.towerViews ? ' orbit-side' : ''}`}>{main}</div>}
+      {level === 'aerial' ? main : <div className={`inv-stage${level === 'floor' && inv.floorView ? ' fv-stage' : ''}${level === 'tower' && ((inv.elevation && !orbitOn) || inv.towerViews) ? ' full' : ''}${level === 'tower' && orbitOn && !inv.towerViews ? ' orbit-side' : ''}`}>{main}</div>}
 
       <div className="inv-crumbs">
         {data.org?.logo_url ? <img className="inv-logo" src={data.org.logo_url} alt="" /> : null}
@@ -553,6 +556,55 @@ function Aerial2DStage({ inv }) {
   );
 }
 
+// ---- Floor (QA Test): the 3D floor render, then the picked home's plan beside it --------------
+
+/**
+ * No filters: the floor render alone with the floor's homes along the bottom. When the tablet picks a
+ * home (`tip_unit_no`) the floor shrinks to the left and the flat's plan and details come in beside it.
+ */
+function FloorViews({ inv }) {
+  const { tower, floorNo, tip, floorView, s, data } = inv;
+  const flats = useMemo(() => floorFlats(tower, floorNo), [tower, floorNo]);
+  const picked = tip ? flats.find((u) => sameId(u.unit_no, tip.unit_no)) ?? null : null;
+  // Keep the last home on the plan while it fades out.
+  const [last, setLast] = useState(picked);
+  useEffect(() => { if (picked) setLast(picked); }, [picked]);
+  if (floorNo == null) return <div className="inv-center"><div className="inv-hint">Choosing a floor on the tablet…</div></div>;
+  const u = picked ?? last;
+  return (
+    <div className={`fv ${picked ? 'picked' : ''}`}>
+      <div className="fv-floor"><img src={floorView.floor} alt="" /></div>
+      <div className="fv-tag">{`${tower.name} · ${ordinal(floorNo)} floor · ${flats.length} ${flats.length === 1 ? 'home' : 'homes'}`.toUpperCase()}</div>
+      <div className="fv-plan">
+        {u ? <img src={floorView.flatPlan(u)} alt="" /> : null}
+        {u ? (
+          <div className="glass-panel fv-card">
+            <div className="fv-kicker">{`${tower.name} · ${ordinal(Number(u.floor))} floor`.toUpperCase()}</div>
+            <div className="fv-unit-no">{u.unit_no}</div>
+            <KV label="Unit type" value={u.bhk ?? '—'} />
+            <KV label="Status" value={(STATUS_LABEL[u.status] ?? u.status).toUpperCase()} color={statusColor(u.status)} />
+            <KV label="Carpet area" value={areaText(u.carpet_area, 'sqft')} />
+            {u.facing ? <KV label="Facing" value={u.facing} /> : null}
+            {priceRevealed(s, u.unit_no, data) ? <KV label="Price" value={priceText(u.price, null)} color={xc.gold} /> : null}
+          </div>
+        ) : null}
+      </div>
+      <div className="fv-strip">
+        {flats.map((f) => (
+          <div key={f.unit_no} className={`fv-home ${picked && sameId(picked.unit_no, f.unit_no) ? 'on' : ''}`}>
+            <div className="fv-thumb"><img src={floorView.flatPlan(f)} alt="" /></div>
+            <div className="fv-home-text">
+              <div className="fv-home-no">{f.unit_no}</div>
+              <div className="fv-home-type">{[f.bhk, f.carpet_area ? `${Math.round(Number(f.carpet_area))} sq ft` : null].filter(Boolean).join(' · ') || '—'}</div>
+              <div className="fv-home-status" style={{ color: statusColor(f.status) }}><i style={{ background: statusColor(f.status) }} />{(STATUS_LABEL[f.status] ?? f.status).toUpperCase()}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // ---- Floor: the plate, and a slim strip of unit chips under it -------------------------------
 
 function FloorView({ inv }) {
@@ -704,7 +756,7 @@ function UnitView({ inv }) {
   ) : null;
 
   const img = unitRender ? (mode === 'sqft' && unitRender.measured_image ? unitRender.measured_image : unitRender.image) : null;
-  const plan = cfgOf(unit.bhk)?.image;
+  const plan = inv.floorView?.flatPlan(unit) ?? cfgOf(unit.bhk)?.image;
   return (
     <div className="inv-unit">
       <div className="inv-unit-top">{segmented}</div>

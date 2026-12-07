@@ -170,3 +170,29 @@
 
 /* Aerial, 2D still (the tablet's toggle): zooms into the opened tower like the turn does. */
 .inv-a2d { position: absolute; inset: 0; transform-origin: 50% 50%; transition: transform 750ms cubic-bezier(.45,0,.25,1); }
+
+/* Floor with a 3D floor render (QA Test): the floor alone on black, then the picked home's plan beside it. */
+.inv-stage.fv-stage { top: 0; bottom: 0; left: 0; right: 0; background: #000; }
+.fv { position: absolute; inset: 0; }
+.fv-floor { position: absolute; top: 8.4rem; bottom: 11rem; left: var(--edge); right: var(--edge); transform-origin: left center; transition: transform 700ms cubic-bezier(0.65, 0, 0.35, 1); }
+.fv-floor img { width: 100%; height: 100%; object-fit: contain; }
+.fv.picked .fv-floor { transform: scale(0.36); }
+.fv-tag { position: absolute; top: 6rem; left: 0; right: 0; text-align: center; color: var(--gold); font-size: 1.2rem; letter-spacing: 0.24em; transition: opacity 400ms; }
+.fv.picked .fv-tag { opacity: 0; }
+.fv-plan { position: absolute; top: 8.4rem; bottom: 11rem; left: calc(var(--edge) + 37%); right: var(--edge); display: flex; align-items: center; gap: 2rem; opacity: 0; transform: translateX(5rem); transition: opacity 600ms ease, transform 700ms cubic-bezier(0.65, 0, 0.35, 1); }
+.fv.picked .fv-plan { opacity: 1; transform: none; }
+.fv-plan > img { flex: 1; min-width: 0; height: 100%; object-fit: contain; }
+.fv-card { width: 24rem; flex-shrink: 0; padding: 1.8rem; }
+.fv-kicker { color: var(--gold); font-size: 1.05rem; letter-spacing: 0.18em; }
+.fv-unit-no { font-family: var(--display); font-weight: var(--display-weight); font-size: 3rem; margin: 0.2rem 0 0.8rem; }
+.fv-strip { position: absolute; left: var(--edge); right: var(--edge); bottom: 2.2rem; display: flex; justify-content: center; gap: 1rem; }
+.fv-home { width: 24rem; height: 7rem; display: flex; align-items: center; gap: 1rem; padding: 0.6rem; border-radius: 1rem; background: var(--glass2); border: 1px solid var(--line); transition: all 400ms; }
+.fv-home.on { border-color: var(--gold); background: var(--goldDim); }
+.fv-thumb { width: 9rem; height: 100%; border-radius: 0.6rem; background: #000; overflow: hidden; flex-shrink: 0; }
+.fv-thumb img { width: 100%; height: 100%; object-fit: contain; }
+.fv-home-text { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+.fv-home-no { font-family: var(--display); font-weight: var(--display-weight); font-size: 1.6rem; }
+.fv-home.on .fv-home-no { color: var(--gold); }
+.fv-home-type { color: var(--textDim); font-size: 1.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fv-home-status { display: flex; align-items: center; gap: 0.5rem; font-size: 1rem; letter-spacing: 0.12em; }
+.fv-home-status i { width: 0.7rem; height: 0.7rem; border-radius: 50%; }
