@@ -3,14 +3,13 @@ import Icon from '../ui/Icon.jsx';
 import { Kicker } from '../ui/Chrome.jsx';
 import { pad2 } from '../format.js';
 import { heroImage } from '../project.js';
-import { brandName } from '../tokens.js';
 import './Home.css';
 
 const TOUR_MS = 26_000; // one full turn of the ring, as on the tablet
 
 /**
- * Home — the kiosk's "select a chapter" screen: wordmark, headline, six chapter cards, and the orb
- * with its turning ring. `home.index` picks the highlighted chapter; while not paused the ring
+ * Home — the kiosk's "select a chapter" screen: wordmark, headline, chapter cards (icon +
+ * name, as on the tablet) and the orb with its turning ring; no footer. `home.index` picks the highlighted chapter; while not paused the ring
  * keeps turning between the tablet's updates so the motion stays smooth on the wall.
  */
 export default function Home({ data, s, chapters }) {
@@ -64,10 +63,9 @@ export default function Home({ data, s, chapters }) {
               const on = i === index;
               return (
                 <div key={c.id} className={`home-card ${on ? 'on' : ''} ${c.enabled ? '' : 'off'}`}>
-                  <div className="home-card-no">{c.no}</div>
+                  <div className="home-card-icon"><Icon name={c.icon} /></div>
                   <div className="home-card-body">
                     <div className="home-card-name">{c.name}</div>
-                    <div className="home-card-blurb">{c.blurb}</div>
                   </div>
                   {c.enabled ? (
                     <div className="home-card-arrow"><Icon name="arrow-right" /></div>
@@ -97,7 +95,6 @@ export default function Home({ data, s, chapters }) {
                 <div className="orb-text">
                   <Kicker>{current.kick}</Kicker>
                   <div className="orb-name">{current.name}</div>
-                  <div className="orb-blurb">{current.blurb}</div>
                   <div className={`orb-enter ${current.enabled ? '' : 'off'}`}>{current.enabled ? 'NOW SHOWING' : 'COMING SOON'}</div>
                 </div>
               </div>
@@ -106,14 +103,6 @@ export default function Home({ data, s, chapters }) {
         </div>
       </div>
 
-      <div className="home-foot">
-        <div className="home-foot-brand">{brandName(data).toUpperCase()}</div>
-        <div className="home-foot-auto"><span className={`home-foot-dot ${paused ? 'paused' : ''}`} />{paused ? 'PAUSED' : 'AUTO TOUR'}</div>
-        <div className="home-foot-place">
-          <div className="home-foot-kick">SALES GALLERY</div>
-          <div className="home-foot-name">{(data.location ?? data.address ?? '').toUpperCase()}</div>
-        </div>
-      </div>
     </div>
   );
 }

@@ -1,7 +1,7 @@
-.home { position: absolute; inset: 0; overflow: hidden; background: var(--bg); display: flex; flex-direction: column; padding: 3.2rem var(--edge) 2.2rem; }
+.home { position: absolute; inset: 0; overflow: hidden; background: var(--bg); display: flex; flex-direction: column; padding: 3.2rem var(--edge); }
 .home-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.35; filter: blur(1.1rem); transform: scale(1.06); }
 .home-tint { position: absolute; inset: 0; background: rgba(23, 25, 28, 0.72); }
-.home-columns, .home-foot { position: relative; }
+.home-columns { position: relative; }
 
 .home-columns { flex: 1; display: flex; align-items: center; gap: 5rem; min-height: 0; }
 .home-left { flex: 1.15; display: flex; flex-direction: column; gap: 2.6rem; min-width: 0; }
@@ -22,7 +22,7 @@
 .home-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; }
 /* An odd chapter out (the seventh) takes the whole last row. */
 .home-grid > .home-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
-/* A fourth row of cards has to fit above the footer: tighten the column when there are more than six. */
+/* A fourth row of cards has to fit on screen: tighten the column when there are more than six. */
 .home-left:has(.home-card:nth-child(7)) { gap: 1.7rem; }
 .home-left:has(.home-card:nth-child(7)) .home-h1 { font-size: 3.1rem; }
 .home-left:has(.home-card:nth-child(7)) .home-grid { gap: 0.8rem; }
@@ -30,12 +30,11 @@
 .home-card { display: flex; align-items: center; gap: 1.3rem; padding: 1.3rem 1.5rem; border-radius: 0.6rem; background: var(--glass); border: 1px solid var(--line); transition: background 500ms ease, border-color 500ms ease, transform 500ms ease; }
 .home-card.on { background: rgba(184,134,42, 0.14); border-color: var(--lineGold); transform: translateX(0.4rem); }
 .home-card.off { opacity: 0.55; }
-.home-card-no { font-family: var(--display); font-weight: var(--display-weight); font-size: 1.4rem; letter-spacing: 0.1em; color: var(--textDim); transition: color 500ms; }
-.home-card.on .home-card-no { color: var(--gold); }
+.home-card-icon { display: flex; font-size: 1.9rem; color: var(--textDim); transition: color 500ms; }
+.home-card.on .home-card-icon { color: var(--gold); }
 .home-card-body { flex: 1; min-width: 0; }
 .home-card-name { font-family: var(--display); font-weight: 600; font-size: 1.75rem; letter-spacing: 0; }
 .home-card.off .home-card-name { color: var(--textFaint); }
-.home-card-blurb { color: var(--textDim); font-size: 1.3rem; margin-top: 0.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .home-card-arrow { width: 2.8rem; height: 2.8rem; border-radius: 50%; border: 1px solid var(--lineGold); display: flex; align-items: center; justify-content: center; color: var(--gold); transition: background 500ms, color 500ms; }
 .home-card-arrow svg { width: 1.3rem; height: 1.3rem; }
 .home-card.on .home-card-arrow { background: var(--goldFill); border-color: var(--goldFill); color: var(--onGold); }
@@ -54,16 +53,6 @@
 .orb-counter { position: relative; margin-top: 9%; padding: 0 1.4rem; height: 3rem; border-radius: 999px; background: var(--glass2); display: flex; align-items: center; font-family: var(--display); font-weight: var(--display-weight); font-size: 1.3rem; letter-spacing: 0.14em; }
 .orb-text { position: absolute; bottom: 11%; left: 2rem; right: 2rem; display: flex; flex-direction: column; align-items: center; gap: 0.6rem; text-align: center; }
 .orb-name { font-family: var(--display); font-weight: 600; font-size: 3.4rem; letter-spacing: -0.01em; }
-.orb-blurb { color: var(--textDim); font-size: 1.5rem; }
 .orb-enter { margin-top: 0.8rem; height: 3rem; padding: 0 1.6rem; border-radius: 999px; border: 1px solid var(--lineGold); display: flex; align-items: center; font-weight: 500; font-size: 1rem; letter-spacing: 0.2em; }
 .orb-enter.off { opacity: 0.5; }
 
-.home-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 1.2rem; padding-top: 1.4rem; border-top: 1px solid var(--line); }
-.home-foot-brand { flex: 1; color: var(--textDim); font-weight: 500; font-size: 1.15rem; letter-spacing: 0.18em; }
-.home-foot-auto { display: flex; align-items: center; gap: 0.7rem; color: var(--textDim); font-weight: 500; font-size: 1.15rem; letter-spacing: 0.2em; }
-.home-foot-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--goldFill); animation: pulse-dot 2s ease-in-out infinite; }
-.home-foot-dot.paused { background: var(--textFaint); animation: none; }
-@keyframes pulse-dot { 50% { opacity: 0.35; } }
-.home-foot-place { flex: 1; display: flex; flex-direction: column; align-items: flex-end; }
-.home-foot-kick { color: var(--textDim); font-weight: 500; font-size: 1rem; letter-spacing: 0.2em; }
-.home-foot-name { color: var(--gold); font-family: var(--display); font-weight: var(--display-weight); font-size: 1.3rem; letter-spacing: 0.18em; }

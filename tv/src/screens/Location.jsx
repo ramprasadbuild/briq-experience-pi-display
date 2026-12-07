@@ -14,7 +14,7 @@ import './Location.css';
 const MapboxMap = lazy(() => import('../ui/MapboxMap.jsx'));
 
 /**
- * Chapter 06 · AV Location on the TV, in the Neighbourhood Intelligence look (light street map,
+ * Chapter 06 · Location on the TV, in the Neighbourhood Intelligence look (light street map,
  * paper panels, a serif for names). It follows the tablet's `location` slice: poi, is_3d,
  * measuring, map_cam, category, full, day, film — and the open view: `mode` (nearby / compare /
  * changing), `radius`, `area` and `lens`. The numbers come from tv/src/neighbourhood.js, the same
