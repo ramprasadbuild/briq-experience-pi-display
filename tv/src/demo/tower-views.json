@@ -1,0 +1,9 @@
+{
+  "_note": "Four sides of one tower (Single tower images). quad = the residential facade, TL TR BR BL in image px; flats are laid on it one row per floor (bottom = lowest floor), one column per position. reverse = positions run right-to-left on that side. Same file as briq-experience-controller/assets/renders/tower-views/geometry.json.",
+  "views": [
+    { "key": "front", "label": "Front", "file": "front.jpg", "size": [1657, 949], "quad": [[624, 136], [1033, 136], [1033, 752], [624, 752]], "reverse": false },
+    { "key": "right", "label": "Right", "file": "right.jpg", "size": [1666, 944], "quad": [[738, 132], [914, 132], [914, 800], [738, 800]], "reverse": false },
+    { "key": "back", "label": "Back", "file": "back.jpg", "size": [1660, 947], "quad": [[642, 150], [1002, 150], [1002, 750], [642, 750]], "reverse": true },
+    { "key": "left", "label": "Left", "file": "left.jpg", "size": [1654, 951], "quad": [[741, 138], [917, 138], [914, 785], [745, 785]], "reverse": true }
+  ]
+}

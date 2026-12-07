@@ -7,6 +7,7 @@ import { centroid, floorPlateFor, resolveRenderPack, unitPosition } from '../ren
 import { STATUS_LABEL, statusColor, xc } from '../tokens.js';
 import { forBuyers, legendStatuses, UNAVAILABLE, withUnitStatuses } from '../unitStatus.js';
 import { exploreTab } from '../unitExplore.js';
+import { towerViewsFor } from '../towerViews.js';
 import { balconyView } from '../balconyView.js';
 import { Empty, Kicker } from '../ui/Chrome.jsx';
 import HotspotImage from '../ui/HotspotImage.jsx';
@@ -84,6 +85,8 @@ function useInventory(rawData, s) {
     available: data.availability?.available ?? allUnits.filter((u) => u.status === 'available').length,
   };
   const elevation = pack?.elevations?.[String(tower.id)] ?? null;
+  // The tower's four 2D sides with a section per flat (only the QA TV project's first tower has them).
+  const towerViews = level === 'tower' ? towerViewsFor(data, towers, tower) : null;
   const plate = floorPlateFor(pack, tower.id, floorNo);
   const unitRender = unit ? pack?.units?.[unit.bhk ?? ''] ?? null : null;
   const modes = unitRender?.model ? ['standard', 'sqft', 'sqm', '3d'] : ['standard', 'sqft', 'sqm'];
@@ -112,7 +115,7 @@ function useInventory(rawData, s) {
 
   return {
     data, s, towers, pack, tower, unit, tip, level, cfg, towerUnits, shown, floorNo, floorUnits, cfgOf, totals,
-    elevation, plate, unitRender, modes, mode, isOn, compare, showDetails, compareInPanel, use3d, statuses, isDimmed, hideSold, orbit,
+    elevation, towerViews, plate, unitRender, modes, mode, isOn, compare, showDetails, compareInPanel, use3d, statuses, isDimmed, hideSold, orbit,
   };
 }
 
@@ -133,7 +136,7 @@ export default function Inventory({ data, s, meta }) {
       data={inv.orbit}
       frame={inv.s.orbit_frame ?? inv.orbit.start}
       focus={inv.s.orbit_focus ?? null}
-      area={level === 'tower' ? { x: 0.03, y: 0.12, w: 0.5, h: 0.8 } : { x: 0.02, y: 0.1, w: 0.96, h: 0.84 }}
+      area={level === 'tower' && !inv.towerViews ? { x: 0.03, y: 0.12, w: 0.5, h: 0.8 } : { x: 0.02, y: 0.1, w: 0.96, h: 0.84 }}
       labels={level === 'aerial'}
     />
   ) : null;
@@ -146,8 +149,10 @@ export default function Inventory({ data, s, meta }) {
   return (
     <div className="inv">
       {orbitStage}
+      {/* 2D sides: the turn zooms into the tower, then this ground fades in and the side flips in over it. */}
+      {inv.towerViews ? <div key={String(tower.id)} className="tvw-backdrop" /> : null}
       {/* A tower's elevation render fills the whole screen; the other levels keep their margins for the strips and panels beside the image. */}
-      {level === 'aerial' ? main : <div className={`inv-stage${level === 'tower' && inv.elevation && !orbitOn ? ' full' : ''}${level === 'tower' && orbitOn ? ' orbit-side' : ''}`}>{main}</div>}
+      {level === 'aerial' ? main : <div className={`inv-stage${level === 'tower' && inv.elevation && !orbitOn ? ' full' : ''}${level === 'tower' && orbitOn && !inv.towerViews ? ' orbit-side' : ''}`}>{main}</div>}
 
       <div className="inv-crumbs">
         {data.org?.logo_url ? <img className="inv-logo" src={data.org.logo_url} alt="" /> : null}
@@ -439,6 +444,7 @@ function AerialView({ inv }) {
 function TowerView({ inv }) {
   const { elevation, shown, isOn, floorNo, cfg } = inv;
   const floorsDesc = useFloors(shown);
+  if (inv.towerViews) return <TowerViews inv={inv} />;
   if (elevation && !inv.orbit) {
     return (
       <HotspotImage
@@ -469,6 +475,52 @@ function TowerView({ inv }) {
       ))}
       {floorsDesc.length === 0 ? <div className="inv-hint">No {cfg} units in this tower.</div> : null}
       <div className="inv-grid-base" />
+    </div>
+  );
+}
+
+// ---- Tower, 2D sides: front / right / back / left, a section per flat ------------------------
+
+/** Green available, red anything else (hold, booked, sold, blocked); the tooltip names the status. */
+const sectionColor = (u) => statusColor(u.status === 'available' ? 'available' : 'sold');
+
+function TowerViews({ inv }) {
+  const { towerViews: views, shown, isOn, s, tower } = inv;
+  const n = views.length;
+  const index = (((Number(s.tower_view) || 0) % n) + n) % n;
+  const avail = shown.filter((u) => u.status === 'available').length;
+  return (
+    <div key={String(tower.id)} className="tvw">
+      <div className="tvw-flip">
+        {views.map((v, i) => {
+          // Signed distance round the tower, so Left → Front slides the short way.
+          let d = i - index;
+          if (d > n / 2) d -= n;
+          if (d < -n / 2) d += n;
+          return (
+            <HotspotImage
+              key={v.key}
+              className={`tvw-view ${d === 0 ? 'on' : d < 0 ? 'before' : 'after'}`}
+              src={v.image}
+              size={v.size}
+              idleOpacity={0.36}
+              hotspots={shown.flatMap((u) => {
+                const points = v.units[u.unit_no];
+                return points ? [{ id: String(u.unit_no), points, color: sectionColor(u), selected: isOn(u) }] : [];
+              })}
+            />
+          );
+        })}
+      </div>
+      <div className="tvw-bar">
+        <div className="tvw-sides">
+          {views.map((v, i) => <span key={v.key} className={i === index ? 'on' : ''}>{v.label}</span>)}
+        </div>
+        <div className="tvw-legend">
+          <i style={{ background: statusColor('available') }} />Available <b>{avail}</b>
+          <i style={{ background: statusColor('sold') }} />Not available <b>{shown.length - avail}</b>
+        </div>
+      </div>
     </div>
   );
 }
