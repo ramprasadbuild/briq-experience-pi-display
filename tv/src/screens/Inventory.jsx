@@ -192,7 +192,7 @@ export default function Inventory({ data, s, meta }) {
 
 
 function Inventory3D({ inv, meta }) {
-  const { data, s, towers, tower, level, tip, floorNo, towerUnits, shown, cfg, cfgOf, totals, statuses, compare, hideSold } = inv;
+  const { data, s, towers, tower, level, tip, floorNo, towerUnits, shown, cfg, cfgOf, statuses, compare, hideSold } = inv;
   const floorUnits = towerUnits.filter((u) => Number(u.floor) === floorNo).sort(byUnitNo);
   const picked = level === 'floor' ? tip : null;
   const panel = level === 'floor' && floorNo != null;
@@ -219,17 +219,8 @@ function Inventory3D({ inv, meta }) {
       </div>
       {meta ? <div className="inv-chapter"><span>{meta.no}</span>{meta.name.toUpperCase()}</div> : null}
 
-      {level === 'aerial' ? !s.scene_cam?.avail ? null : (
-        <div className="inv-aerial-card">
-          <div className="glass-panel inv-project">
-            <div className="inv-project-name">{data.location ?? data.address ?? data.name}</div>
-            <div className="inv-project-count"><b>{totals.total}</b> {totals.total === 1 ? 'home' : 'homes'} · <b>{totals.available}</b> available</div>
-            <div className="inv-tower-chips">
-              {towers.map((t) => <div key={String(t.id)} className="inv-tower-chip">{t.name}<span>{t.available}/{t.total}</span></div>)}
-            </div>
-          </div>
-        </div>
-      ) : (
+      {/* No project card on the aerial (homes / towers counts were removed from the TV on request). */}
+      {level === 'aerial' ? null : (
         <div className="glass-panel inv3d-legend">
           <div className="inv3d-legend-title">{tower.name}</div>
           <div className="inv3d-legend-sub">{tower.total_floors} floors · {homes} {homes === 1 ? 'home' : 'homes'}{cfg ? ` · ${cfg}` : ''}</div>
@@ -396,35 +387,20 @@ function CompareTable({ inv, className }) {
 // ---- Aerial: the render is the page; one compact card for the address and the towers ----------
 
 function AerialView({ inv }) {
-  const { data, s, towers, pack, totals } = inv;
+  const { data, s, towers, pack } = inv;
   // On the 360° turn the highlighted tower is the one zoomed into (none when zoomed out).
   const onTower = inv.orbit ? s.orbit_focus : s.tower_id;
-  const projectCard = (
-    <div className="glass-panel inv-project">
-      <div className="inv-project-name">{data.location ?? data.address ?? data.name}</div>
-      <div className="inv-project-count">
-        <b>{totals.total}</b> {totals.total === 1 ? 'home' : 'homes'} · <b>{totals.available}</b> available
-      </div>
-      <div className="inv-tower-chips">
-        {towers.map((t) => (
-          <div key={String(t.id)} className={`inv-tower-chip ${onTower != null && sameId(t.id, onTower) ? 'on' : ''}`}>
-            {t.name}<span>{t.available}/{t.total}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+  // The aerial is the render alone: no project card (homes / towers counts) over it on the TV.
 
   if (inv.orbit || inv.aerial2d) {
-    // The 360° turn (or the 2D still) is drawn behind (Inventory); only the project card sits over it.
-    return <div className="inv-aerial"><div className="inv-aerial-card">{projectCard}</div></div>;
+    // The 360° turn (or the 2D still) is drawn behind (Inventory); nothing sits over it.
+    return null;
   }
   if (!pack?.aerial) {
     return (
       <div className="inv-aerial">
         {heroImage(data) ? <img className="inv-aerial-bg" src={heroImage(data)} alt="" /> : null}
         <div className="inv-aerial-tint" />
-        <div className="inv-aerial-card">{projectCard}</div>
       </div>
     );
   }
@@ -443,7 +419,6 @@ function AerialView({ inv }) {
           return { x: shape.label[0], y: shape.label[1], title: t?.name ?? shape.placeholder ?? 'Not in inventory', sub: t ? `${t.available} of ${t.total} available` : 'Coming soon', on: !!t && sameId(t.id, s.tower_id) };
         })}
       />
-      <div className="inv-aerial-card">{projectCard}</div>
     </div>
   );
 }
